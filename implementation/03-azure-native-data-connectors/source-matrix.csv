@@ -1,0 +1,16 @@
+source,scope,category_or_feature,destination_table,acceptance
+Azure Activity,Subscription,Administrative Security Policy and approved categories,AzureActivity,Known management operation per subscription
+Entra ID,Tenant,SignInLogs,SigninLogs,Known interactive sign-in
+Entra ID,Tenant,AuditLogs,AuditLogs,Known directory audit event
+Entra ID,Tenant,NonInteractiveUserSignInLogs,AADNonInteractiveUserSignInLogs,Known authorized noninteractive event
+Defender XDR,Primary workspace,Incident and alert synchronization,SecurityIncident and SecurityAlert,Known Defender incident and source alert
+Defender XDR,Selected event streaming,Endpoint and email telemetry,DeviceEvents and EmailEvents,Known selected workload event
+Defender for Cloud,Approved subscription or tenant,Security alerts,SecurityAlert or integrated Defender incident,Known supported alert and origin
+Azure Firewall,Firewall resource,AZFWNetworkRule,AZFWNetworkRule,Known network rule decision
+Azure Firewall,Firewall resource,AZFWApplicationRule,AZFWApplicationRule,Known application rule decision
+Azure Firewall,Firewall resource,AZFWNatRule,AZFWNatRule,Known authorized DNAT match if applicable
+Key Vault,Vault resource,AuditEvent,AZKVAuditLogs,Known authorized vault operation
+Storage,blobServices/default,StorageRead StorageWrite StorageDelete,StorageBlobLogs,Known authorized blob operation
+Storage,fileServices/default,StorageRead StorageWrite StorageDelete,StorageFileLogs,Known authorized file operation
+Storage,queueServices/default,StorageRead StorageWrite StorageDelete,StorageQueueLogs,Known authorized queue operation
+Storage,tableServices/default,StorageRead StorageWrite StorageDelete,StorageTableLogs,Known authorized table operation

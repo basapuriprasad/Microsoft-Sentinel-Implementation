@@ -1,0 +1,124 @@
+// Execute each numbered section separately in Sentinel Logs.
+// Tables appear only when applicable sources are configured and data has arrived.
+// Compare to approved source inventory; a quiet or absent table is not a clean verdict.
+
+// 01 Azure subscription activity
+AzureActivity
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by SubscriptionId, CategoryValue
+| order by LastSeen desc
+
+// 02 Entra interactive sign-ins
+SigninLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated), FailedRecords=countif(isnotempty(ResultType) and ResultType != "0") by AADTenantId
+
+// 03 Entra audit events
+AuditLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Category, OperationName
+| order by Records desc
+
+// 04 Noninteractive sign-ins
+AADNonInteractiveUserSignInLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by ResultType
+
+// 05 Service principal sign-ins (if configured)
+AADServicePrincipalSignInLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by ResultType
+
+// 06 Managed identity sign-ins (if configured)
+AADManagedIdentitySignInLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by ResultType
+
+// 07 Security alert source inventory
+SecurityAlert
+| where TimeGenerated > ago(7d)
+| summarize AlertRecords=count(), DistinctAlertIds=dcount(SystemAlertId), LastSeen=max(TimeGenerated) by ProductName, ProviderName
+| order by LastSeen desc
+
+// 08 Incident integration; latest observed record per incident
+SecurityIncident
+| where TimeGenerated > ago(14d)
+| summarize arg_max(TimeGenerated, *) by IncidentName
+| summarize Incidents=count(), LatestRecord=max(TimeGenerated) by ProviderName, Severity, Status
+// Lookback may omit older incidents; use the incident API for authoritative inventory.
+
+// 09 Defender selected endpoint event streaming
+DeviceEvents
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), Devices=dcount(DeviceId), LastSeen=max(TimeGenerated) by ActionType
+| order by Records desc
+
+// 10 Defender selected email event streaming
+EmailEvents
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by DeliveryAction, DeliveryLocation
+// In native Defender advanced hunting use Timestamp instead of TimeGenerated.
+
+// 11 Defender for Cloud legacy product label; inspect source inventory for other labels
+SecurityAlert
+| where TimeGenerated > ago(7d)
+| where ProductName =~ "Azure Security Center"
+| summarize AlertRecords=count(), LastSeen=max(TimeGenerated) by AlertSeverity, AlertName
+
+// 12 Azure Firewall network rule decisions
+AZFWNetworkRule
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by _ResourceId, Action, Rule
+| order by Records desc
+
+// 13 Azure Firewall application rule decisions
+AZFWApplicationRule
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by _ResourceId, Action
+// NAT verification: run separately if configured: AZFWNatRule | where TimeGenerated > ago(24h) | summarize count() by _ResourceId
+
+// 14 Key Vault resource-specific audits
+AZKVAuditLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by _ResourceId, OperationName, HttpStatusCode
+
+// 15 Key Vault legacy destination mode
+AzureDiagnostics
+| where TimeGenerated > ago(24h)
+| where ResourceProvider =~ "MICROSOFT.KEYVAULT" and Category == "AuditEvent"
+| summarize Records=count(), LastSeen=max(TimeGenerated) by ResourceId, OperationName
+
+// 16 Storage blob operations
+StorageBlobLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by _ResourceId, Category, OperationName, StatusCode
+
+// 17 Storage file operations (if configured)
+StorageFileLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by _ResourceId, Category, OperationName
+
+// 18 Storage queue operations (if configured)
+StorageQueueLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by _ResourceId, Category, OperationName
+
+// 19 Storage table operations (if configured)
+StorageTableLogs
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by _ResourceId, Category, OperationName
+
+// 20 Firewall ingestion freshness and delay
+AZFWNetworkRule
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second", ingestion_time(), TimeGenerated)
+| summarize LastEvent=max(TimeGenerated), P95DelaySeconds=percentile(DelaySeconds,95), Records=count() by _ResourceId
+// Negative delay can indicate clock skew; ingestion_time is approximate.
+
+// 21 Billable volume by table
+Usage
+| where TimeGenerated > ago(7d)
+| where IsBillable == true
+| summarize BillableGB=sum(Quantity)/1000.0 by DataType, bin(TimeGenerated,1d)
+| order by TimeGenerated desc, BillableGB desc
+// Volume estimate, not pricing. Compare actual usage and eligible benefits with Cost Management.

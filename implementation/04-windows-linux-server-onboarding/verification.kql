@@ -1,0 +1,74 @@
+// Run each section separately in the Sentinel-enabled workspace.
+// Replace fictional resource ID and computer values with authorized pilot identifiers.
+
+// 01 Agent heartbeat by machine
+Heartbeat
+| where TimeGenerated > ago(24h)
+| summarize LastHeartbeat=max(TimeGenerated), Records=count() by Computer, _ResourceId, OSType
+| extend MinutesSinceHeartbeat=datetime_diff("minute",now(),LastHeartbeat)
+| order by MinutesSinceHeartbeat desc
+
+// 02 Windows security event coverage
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Computer, _ResourceId, EventID
+| order by LastSeen desc
+
+// 03 Windows authentication event counts
+SecurityEvent
+| where TimeGenerated > ago(24h) and EventID in (4624,4625)
+| summarize SuccessRecords=countif(EventID==4624), FailureRecords=countif(EventID==4625), LastSeen=max(TimeGenerated) by Computer, _ResourceId
+
+// 04 Windows audit/account changes
+SecurityEvent
+| where TimeGenerated > ago(24h) and EventID in (1102,4719,4720,4726,4728,4732,4756)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Computer, EventID
+
+// 05 Linux facilities and severity
+Syslog
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Computer, _ResourceId, Facility, SeverityLevel
+| order by LastSeen desc
+
+// 06 Linux synthetic marker verification
+Syslog
+| where TimeGenerated > ago(1h)
+| where SyslogMessage contains "AMA onboarding verification"
+| project TimeGenerated, Computer, _ResourceId, Facility, SeverityLevel, ProcessName
+| order by TimeGenerated desc
+
+// 07 Windows ingestion delay
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second",ingestion_time(),TimeGenerated)
+| summarize P95Delay=percentile(DelaySeconds,95), Records=count(), LastSeen=max(TimeGenerated) by Computer, _ResourceId
+
+// 08 Linux ingestion delay
+Syslog
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second",ingestion_time(),TimeGenerated)
+| summarize P95Delay=percentile(DelaySeconds,95), Records=count(), LastSeen=max(TimeGenerated) by Computer, _ResourceId
+// Ingestion time is approximate; check clock skew.
+
+// 09 Compare inventory with heartbeat; catches never-reporting machines.
+let Expected=datatable(ResourceId:string,HostLabel:string)
+[
+  "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-lab/providers/microsoft.compute/virtualmachines/win-lab","windows-pilot",
+  "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-lab/providers/microsoft.hybridcompute/machines/linux-lab","linux-pilot"
+];
+Expected
+| join kind=leftouter (
+ Heartbeat
+ | where TimeGenerated > ago(24h)
+ | summarize LastHeartbeat=max(TimeGenerated) by ResourceId=tolower(_ResourceId)
+) on ResourceId
+| extend State=case(isnull(LastHeartbeat),"No heartbeat in window",LastHeartbeat < ago(10m),"Stale","Recent")
+| project HostLabel, ResourceId, LastHeartbeat, State
+
+// 10 Billable ingestion by table
+Usage
+| where TimeGenerated > ago(7d) and IsBillable==true
+| where DataType in ("SecurityEvent","Syslog","Heartbeat")
+| summarize BillableGB=sum(Quantity)/1000.0 by DataType, bin(TimeGenerated,1d)
+| order by TimeGenerated desc
+// Approximate decimal GB; compare with billing. Included benefits may affect charges.

@@ -1,0 +1,77 @@
+// Execute each numbered query separately in the approved workspace.
+// 01 Account and region coverage
+AWSCloudTrail
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by RecipientAccountId, AWSRegion
+| order by LastSeen asc
+
+// 02 Known authorized API verification
+AWSCloudTrail
+| where TimeGenerated > ago(24h) and EventName =~ "DescribeRegions"
+| project TimeGenerated, RecipientAccountId, AWSRegion, EventSource, EventName, AwsEventId
+| order by TimeGenerated desc
+
+// 03 API categories and volume
+AWSCloudTrail
+| where TimeGenerated > ago(24h)
+| summarize Records=count() by EventSource, EventName
+| top 30 by Records desc
+
+// 04 Error records by account
+AWSCloudTrail
+| where TimeGenerated > ago(24h) and isnotempty(ErrorCode)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by RecipientAccountId, EventName, ErrorCode
+| order by Records desc
+
+// 05 IAM change investigation
+AWSCloudTrail
+| where TimeGenerated > ago(7d)
+| where EventSource =~ "iam.amazonaws.com"
+| where EventName in~ ("CreateRole","UpdateAssumeRolePolicy","AttachRolePolicy","PutRolePolicy","CreateAccessKey")
+| project TimeGenerated, RecipientAccountId, EventName, UserIdentityArn, SourceIpAddress, ErrorCode
+| order by TimeGenerated desc
+
+// 06 CloudTrail configuration changes (review, not an automatic compromise verdict)
+AWSCloudTrail
+| where TimeGenerated > ago(7d)
+| where EventSource =~ "cloudtrail.amazonaws.com"
+| where EventName in~ ("StopLogging","DeleteTrail","UpdateTrail","PutEventSelectors")
+| project TimeGenerated, RecipientAccountId, EventName, UserIdentityArn, ErrorCode
+
+// 07 OIDC federation activity, where logged
+AWSCloudTrail
+| where TimeGenerated > ago(24h) and EventName =~ "AssumeRoleWithWebIdentity"
+| summarize Records=count(), LastSeen=max(TimeGenerated) by RecipientAccountId, ErrorCode
+
+// 08 Ingestion latency
+AWSCloudTrail
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second",ingestion_time(),TimeGenerated)
+| summarize P95DelaySeconds=percentile(DelaySeconds,95), Records=count(), LastSeen=max(TimeGenerated) by RecipientAccountId
+// Ingestion time is approximate; compare with S3 delivery time.
+
+// 09 Duplicate candidates using event ID and recipient
+AWSCloudTrail
+| where TimeGenerated > ago(24h) and isnotempty(AwsEventId)
+| summarize Copies=count() by RecipientAccountId, AwsEventId
+| where Copies>1
+| order by Copies desc
+
+// 10 Expected account inventory; replace fictional IDs.
+let Expected=datatable(Account:string)["111111111111","222222222222"];
+Expected
+| join kind=leftouter (AWSCloudTrail | where TimeGenerated > ago(24h) | summarize LastSeen=max(TimeGenerated), Records=count() by Account=RecipientAccountId) on Account
+| extend State=case(isnull(LastSeen),"No records in window",LastSeen<ago(1h),"Review freshness","Recent")
+| project Account, LastSeen, Records, State
+
+// 11 Billable volume estimate
+AWSCloudTrail
+| where TimeGenerated > ago(7d) and _IsBillable =~ "true"
+| summarize BillableGB=sum(_BilledSize)/1e9 by bin(TimeGenerated,1d), RecipientAccountId
+| order by TimeGenerated desc
+
+// 12 Connector health, if Sentinel health monitoring is enabled
+SentinelHealth
+| where TimeGenerated > ago(24h)
+| where SentinelResourceKind in ("AmazonWebServicesCloudTrail","AmazonWebServicesS3")
+| summarize Records=count(), LastSeen=max(TimeGenerated) by SentinelResourceKind, Status

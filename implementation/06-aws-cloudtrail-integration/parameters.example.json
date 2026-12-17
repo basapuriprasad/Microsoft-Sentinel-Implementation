@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "BucketName",
+    "ParameterValue": "replace-with-globally-unique-approved-bucket"
+  },
+  {
+    "ParameterKey": "WorkspaceId",
+    "ParameterValue": "00000000-0000-0000-0000-000000000006"
+  },
+  {
+    "ParameterKey": "OidcProviderArn",
+    "ParameterValue": "arn:aws:iam::000000000000:oidc-provider/sts.windows.net/33e01921-4d64-4f8c-a055-5bdaffd5e33d/"
+  },
+  {
+    "ParameterKey": "EnableLogging",
+    "ParameterValue": "false"
+  }
+]

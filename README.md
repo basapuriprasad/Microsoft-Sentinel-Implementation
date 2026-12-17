@@ -14,6 +14,7 @@ Enterprise SIEM architecture, security telemetry onboarding, infrastructure depl
 | [04 — Windows and Linux Server Onboarding](implementation/04-windows-linux-server-onboarding/README.md) | Azure Arc, AMA, Windows Security Events, Linux Syslog, DCR deployment and ingestion checks |
 | [05 — Palo Alto Firewall Integration](implementation/05-palo-alto-firewall-integration/README.md) | CEF via AMA, Linux forwarder, PAN-OS configuration, resilience and KQL verification |
 | [06 — AWS CloudTrail Integration](implementation/06-aws-cloudtrail-integration/README.md) | S3/SQS connector, OIDC federation, scoped IAM, CloudFormation and ingestion verification |
+| [07 — Custom REST API Log Ingestion](implementation/07-custom-rest-api-log-ingestion/README.md) | Azure Functions, Python, direct DCR, managed identity, cursor checkpointing and retry handling |
 
 ## Engineering approach
 

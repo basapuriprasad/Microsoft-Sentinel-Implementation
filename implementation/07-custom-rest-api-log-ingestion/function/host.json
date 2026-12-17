@@ -1,0 +1,13 @@
+{
+  "version": "2.0",
+  "functionTimeout": "00:10:00",
+  "logging": {
+    "logLevel": {
+      "default": "Warning",
+      "Function.ingest": "Information",
+      "Host.Results": "Information",
+      "azure": "Warning",
+      "urllib3": "Warning"
+    }
+  }
+}

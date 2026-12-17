@@ -1,0 +1,40 @@
+// Execute independently in the approved Sentinel workspace.
+// 01 Source and event type coverage
+ExampleSecurityAPI_CL
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastEvent=max(TimeGenerated) by SourceSystem, EventType, Severity
+
+// 02 Verify a known fictional/test event
+ExampleSecurityAPI_CL
+| where TimeGenerated > ago(7d) and EventId == "event-0001"
+| project TimeGenerated, EventId, EventType, Severity, SourceSystem
+
+// 03 Duplicate candidates
+ExampleSecurityAPI_CL
+| where TimeGenerated > ago(24h)
+| summarize Copies=count() by SourceSystem, EventId
+| where Copies > 1
+
+// 04 Query-time deduplication for investigation
+ExampleSecurityAPI_CL
+| where TimeGenerated > ago(24h)
+| extend IngestedAt=ingestion_time()
+| summarize arg_max(IngestedAt, *) by SourceSystem, EventId
+
+// 05 Delay and freshness
+ExampleSecurityAPI_CL
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second", ingestion_time(), TimeGenerated)
+| summarize Records=count(), P95DelaySeconds=percentile(DelaySeconds,95), LastEvent=max(TimeGenerated) by SourceSystem
+
+// 06 Missing required fields
+ExampleSecurityAPI_CL
+| where TimeGenerated > ago(24h)
+| where isempty(EventId) or isempty(EventType) or isempty(Severity) or isempty(SourceSystem)
+| count
+
+// 07 Billable volume estimate
+ExampleSecurityAPI_CL
+| where TimeGenerated > ago(7d) and _IsBillable =~ "true"
+| summarize BillableGB=sum(_BilledSize)/1e9 by bin(TimeGenerated,1d)
+| order by TimeGenerated desc

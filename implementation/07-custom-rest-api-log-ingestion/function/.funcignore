@@ -1,0 +1,6 @@
+local.settings.json
+local.settings.*.json
+.venv/
+__pycache__/
+.git/
+test_ingestion.py

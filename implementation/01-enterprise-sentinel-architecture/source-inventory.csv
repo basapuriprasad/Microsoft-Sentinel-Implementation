@@ -1,0 +1,10 @@
+source_id,source_category,example_scope,collection_path,destination,owner,prerequisite,acceptance_evidence
+S01,Azure Activity,15 subscriptions,Azure Activity connector or diagnostic export,AzureActivity,Azure platform,Approved policy scope and export permissions,One known activity per pilot subscription
+S02,Entra sign-ins,One tenant,Entra diagnostic settings,SigninLogs,IAM,Required license and diagnostic settings,Known authorized sign-in with matching timestamp
+S03,Entra audit,One tenant,Entra diagnostic settings,AuditLogs,IAM,Diagnostic category enabled,Known directory audit operation
+S04,Windows,250 example servers,AMA Windows Security Events DCR,SecurityEvent,Server operations,Arc where non-Azure and required audit policy,Known security event on each pilot host
+S05,Linux,250 example servers,AMA Syslog DCR,Syslog,Server operations,Arc where non-Azure and configured facility,Known authorized logger event
+S06,Palo Alto,4 firewalls,CEF via Linux forwarder and AMA,CommonSecurityLog,Network security,CEF format and DCR and approved transport,Known firewall traffic event from each pilot device
+S07,AWS CloudTrail,2 AWS accounts,S3 and SQS Sentinel connector,AWSCloudTrail,AWS platform,Trail delivery and role trust and queue access,Known management event from each account
+S08,Defender XDR,Licensed onboarded assets,Supported XDR integration,Defender portal and selected workspace tables,Endpoint security,Licensing and onboarding and primary workspace,Known authorized incident and selected telemetry
+S09,Custom application,One example app,Logs Ingestion API and DCR,ExampleApp_CL,Application owner,Custom table and DCR and ingestion identity,Known schema-valid synthetic record

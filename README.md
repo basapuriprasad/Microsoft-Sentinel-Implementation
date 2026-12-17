@@ -1,2 +1,24 @@
-# Microsoft-Sentinel-Implementation
-Enterprise Microsoft Sentinel implementation, multi-cloud log ingestion, SIEM architecture, data collection rules, Terraform deployment, RBAC, cost optimization and troubleshooting.
+# Microsoft Sentinel | Implementation Engineering
+
+**Prasad Basapuri · Security Engineering Portfolio**
+
+Enterprise SIEM architecture, security telemetry onboarding, infrastructure deployment and operational engineering using Microsoft Sentinel and the Microsoft Defender portal.
+
+## Implementation catalog
+
+| Project | Scope |
+|---|---|
+| [01 — Enterprise Sentinel Architecture](implementation/01-enterprise-sentinel-architecture/README.md) | Reference architecture, source inventory, access, capacity, deployment and acceptance criteria |
+
+## Engineering approach
+
+Design for reliable telemetry, controlled access, operational ownership and measurable acceptance criteria. Start with the business requirements, map the log sources and detection objectives, then select the collection methods and workspace boundaries. Validate data quality before enabling detection and response.
+
+The repository contains reference designs and reusable implementation material. Example environments and capacity assumptions are illustrative.
+
+## Related repositories
+
+- [Microsoft Sentinel Detection Engineering](https://github.com/basapuriprasad/Microsoft-Sentinel-Detection-Engineering) — KQL detection use cases, investigation and tuning.
+- [Microsoft Sentinel SOAR Automation](https://github.com/basapuriprasad/Microsoft-Sentinel-SOAR-Automation) — Logic Apps and incident response workflows.
+
+No customer configurations, credentials or incident evidence are included.

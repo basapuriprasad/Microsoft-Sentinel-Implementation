@@ -1,0 +1,42 @@
+// Run each section independently in Sentinel Logs after onboarding the corresponding tables.
+// These are operational checks, not detections. Scope to the approved workspace.
+
+// 1. Agent-reported heartbeat freshness by resource/host.
+Heartbeat
+| where TimeGenerated > ago(24h)
+| summarize LastHeartbeat=max(TimeGenerated), Records=count() by Computer, _ResourceId
+| extend MinutesSinceHeartbeat=datetime_diff("minute", now(), LastHeartbeat)
+| order by MinutesSinceHeartbeat desc
+// Compare to the approved inventory; missing hosts cannot appear in this query.
+
+// 2. CEF volume, last event and ingestion delay by reported device.
+CommonSecurityLog
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second", ingestion_time(), TimeGenerated)
+| summarize Records=count(), LastEvent=max(TimeGenerated),
+    P95DelaySeconds=percentile(DelaySeconds,95)
+    by DeviceVendor, DeviceProduct, DeviceName
+| order by LastEvent asc
+// Validate timestamp semantics, device identifier and clock skew before interpreting delay.
+
+// 3. Azure activity coverage.
+AzureActivity
+| where TimeGenerated > ago(24h)
+| summarize Events=count(), LastEvent=max(TimeGenerated) by SubscriptionId
+| order by LastEvent asc
+// Compare with expected subscription inventory; quiet subscriptions require a known test event.
+
+// 4. Billable data volume by table (decimal GB; compare with billing reports).
+Usage
+| where TimeGenerated > ago(7d)
+| where IsBillable == true
+| summarize BillableGB=sum(Quantity)/1000.0 by DataType, bin(TimeGenerated,1d)
+| order by TimeGenerated desc, BillableGB desc
+// Usage quantity is reported in MB. This is a volume estimate, not a price calculation.
+
+// 5. Windows security event freshness by host.
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| summarize Events=count(), LastEvent=max(TimeGenerated) by Computer
+| order by LastEvent asc
+// Heartbeat does not prove that the Security Events DCR collects the required channels.

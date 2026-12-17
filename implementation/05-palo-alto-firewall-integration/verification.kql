@@ -1,0 +1,84 @@
+// Execute each numbered section separately in Sentinel Logs.
+// Inspect actual vendor labels and field mappings; exclude synthetic records from production detections.
+
+// 01 Source and product inventory
+CommonSecurityLog
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by DeviceVendor, DeviceProduct, DeviceName
+| order by LastSeen asc
+
+// 02 Palo Alto record freshness
+CommonSecurityLog
+| where TimeGenerated > ago(24h)
+| where DeviceVendor has "Palo Alto" and DeviceProduct !~ "PAN-OS-Lab"
+| summarize Records=count(), LastSeen=max(TimeGenerated) by DeviceName, DeviceProduct
+| extend MinutesSinceLast=datetime_diff("minute",now(),LastSeen)
+| order by MinutesSinceLast desc
+
+// 03 Synthetic transport marker
+CommonSecurityLog
+| where TimeGenerated > ago(1h)
+| where DeviceProduct == "PAN-OS-Lab" and DeviceEventClassID == "LAB-CEF-001"
+| project TimeGenerated, DeviceVendor, DeviceProduct, DeviceEventClassID, Message, SourceIP, DestinationIP
+| order by TimeGenerated desc
+
+// 04 Observed log classes and actions (do not assume class identifiers)
+CommonSecurityLog
+| where TimeGenerated > ago(24h) and DeviceVendor has "Palo Alto"
+| summarize Records=count() by DeviceEventClassID, Activity, DeviceAction
+| order by Records desc
+
+// 05 Required network field coverage by event class
+CommonSecurityLog
+| where TimeGenerated > ago(24h) and DeviceVendor has "Palo Alto"
+| summarize Records=count(), WithSource=countif(isnotempty(SourceIP)), WithDestination=countif(isnotempty(DestinationIP)) by DeviceEventClassID
+| extend SourcePct=round(100.0*WithSource/Records,2), DestinationPct=round(100.0*WithDestination/Records,2)
+// Non-network log types may legitimately lack these fields.
+
+// 06 Ingestion delay
+CommonSecurityLog
+| where TimeGenerated > ago(24h) and DeviceVendor has "Palo Alto"
+| extend DelaySeconds=datetime_diff("second",ingestion_time(),TimeGenerated)
+| summarize Records=count(), P95DelaySeconds=percentile(DelaySeconds,95), LastSeen=max(TimeGenerated) by DeviceName
+
+// 07 Collector heartbeat
+Heartbeat
+| where TimeGenerated > ago(24h)
+| where Computer in~ ("collector-a","collector-b") // Replace with approved collector names
+| summarize LastHeartbeat=max(TimeGenerated), Records=count() by Computer, _ResourceId
+| extend MinutesSinceHeartbeat=datetime_diff("minute",now(),LastHeartbeat)
+
+// 08 Expected firewall inventory coverage
+let Expected=datatable(Firewall:string)["fw01","fw02","fw03","fw04"];
+Expected
+| join kind=leftouter (
+ CommonSecurityLog
+ | where TimeGenerated > ago(24h) and DeviceVendor has "Palo Alto"
+ | summarize LastEvent=max(TimeGenerated), Records=count() by Firewall=tolower(DeviceName)
+) on Firewall
+| extend State=case(isnull(LastEvent),"No records in window",LastEvent<ago(30m),"Stale","Recent")
+| project Firewall, LastEvent, Records, State
+// Replace labels and threshold; quiet devices require a controlled event.
+
+// 09 Potential repeats using source event ID where available
+CommonSecurityLog
+| where TimeGenerated > ago(1h) and DeviceVendor has "Palo Alto"
+| where isnotempty(DeviceName) and isnotempty(ExternalID)
+| summarize Copies=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated) by DeviceName, DeviceEventClassID, ExternalID
+| where Copies>1
+| order by Copies desc
+// Validate ExternalID semantics per PAN-OS format before treating matches as duplicates.
+
+// 10 Billable CommonSecurityLog volume, all vendors
+CommonSecurityLog
+| where TimeGenerated > ago(7d) and _IsBillable =~ "true"
+| summarize BillableGB=sum(_BilledSize)/1e9 by DeviceVendor, bin(TimeGenerated,1d)
+| order by TimeGenerated desc
+// Volume estimate, not pricing; check billing benefits.
+
+// 11 Check possible overlap in ordinary Syslog
+Syslog
+| where TimeGenerated > ago(24h) and Facility =~ "local4"
+| where SyslogMessage contains "CEF:"
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Computer
+// Compare DCR scope; overlap candidates are not definitive proof of duplicates.

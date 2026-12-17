@@ -1,0 +1,131 @@
+// Replace fictional workspace resource IDs. Run each numbered section independently.
+// Execute only across workspaces with approved access and correlation authorization.
+// The labels below are design-time identifiers, not inferred tenant IDs.
+// Default union behavior is intentional: do not silently ignore unavailable sources.
+
+// 1. Interactive sign-in summary per tenant and workspace.
+union
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-sec-a/providers/Microsoft.OperationalInsights/workspaces/law-a-primary").SigninLogs
+ | where TimeGenerated > ago(24h)
+ | extend WorkspaceLabel="A-primary", TenantLabel="Tenant-A"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, ResultType),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-sec-a-restricted/providers/Microsoft.OperationalInsights/workspaces/law-a-restricted").SigninLogs
+ | where TimeGenerated > ago(24h)
+ | extend WorkspaceLabel="A-restricted", TenantLabel="Tenant-A"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, ResultType),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-sec-b/providers/Microsoft.OperationalInsights/workspaces/law-b-primary").SigninLogs
+ | where TimeGenerated > ago(24h)
+ | extend WorkspaceLabel="B-primary", TenantLabel="Tenant-B"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, ResultType),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000004/resourceGroups/rg-sec-c/providers/Microsoft.OperationalInsights/workspaces/law-c-primary").SigninLogs
+ | where TimeGenerated > ago(24h)
+ | extend WorkspaceLabel="C-primary", TenantLabel="Tenant-C"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, ResultType)
+| summarize Records=count(), Failed=countif(isnotempty(ResultType) and ResultType != "0"),
+    Successful=countif(ResultType == "0"), Unknown=countif(isempty(ResultType))
+    by TenantLabel, WorkspaceLabel
+| order by Failed desc
+
+// 2. Current incident queue — select latest record per workspace and incident number.
+union
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-sec-a/providers/Microsoft.OperationalInsights/workspaces/law-a-primary").SecurityIncident
+ | where TimeGenerated > ago(14d)
+ | extend WorkspaceLabel="A-primary", TenantLabel="Tenant-A"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, IncidentNumber, IncidentName, Status, Severity),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-sec-a-restricted/providers/Microsoft.OperationalInsights/workspaces/law-a-restricted").SecurityIncident
+ | where TimeGenerated > ago(14d)
+ | extend WorkspaceLabel="A-restricted", TenantLabel="Tenant-A"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, IncidentNumber, IncidentName, Status, Severity),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-sec-b/providers/Microsoft.OperationalInsights/workspaces/law-b-primary").SecurityIncident
+ | where TimeGenerated > ago(14d)
+ | extend WorkspaceLabel="B-primary", TenantLabel="Tenant-B"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, IncidentNumber, IncidentName, Status, Severity),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000004/resourceGroups/rg-sec-c/providers/Microsoft.OperationalInsights/workspaces/law-c-primary").SecurityIncident
+ | where TimeGenerated > ago(14d)
+ | extend WorkspaceLabel="C-primary", TenantLabel="Tenant-C"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, IncidentNumber, IncidentName, Status, Severity)
+| summarize arg_max(TimeGenerated, *) by WorkspaceLabel, IncidentName
+| where Status != "Closed"
+| summarize OpenIncidents=count() by TenantLabel, WorkspaceLabel, Severity
+| order by OpenIncidents desc
+// Incidents last updated before the lookback may be missed; use the incident API for authoritative inventory.
+
+// 3. Shared source IP with failed sign-ins in two or more tenant scopes.
+// Use only under explicit cross-tenant threat-sharing authorization.
+union
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-sec-a/providers/Microsoft.OperationalInsights/workspaces/law-a-primary").SigninLogs
+ | where TimeGenerated > ago(1h)
+ | extend WorkspaceLabel="A-primary", TenantLabel="Tenant-A"
+ | where isnotempty(IPAddress) and isnotempty(ResultType) and ResultType != "0"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, IPAddress),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-sec-a-restricted/providers/Microsoft.OperationalInsights/workspaces/law-a-restricted").SigninLogs
+ | where TimeGenerated > ago(1h)
+ | extend WorkspaceLabel="A-restricted", TenantLabel="Tenant-A"
+ | where isnotempty(IPAddress) and isnotempty(ResultType) and ResultType != "0"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, IPAddress),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-sec-b/providers/Microsoft.OperationalInsights/workspaces/law-b-primary").SigninLogs
+ | where TimeGenerated > ago(1h)
+ | extend WorkspaceLabel="B-primary", TenantLabel="Tenant-B"
+ | where isnotempty(IPAddress) and isnotempty(ResultType) and ResultType != "0"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, IPAddress),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000004/resourceGroups/rg-sec-c/providers/Microsoft.OperationalInsights/workspaces/law-c-primary").SigninLogs
+ | where TimeGenerated > ago(1h)
+ | extend WorkspaceLabel="C-primary", TenantLabel="Tenant-C"
+ | where isnotempty(IPAddress) and isnotempty(ResultType) and ResultType != "0"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, IPAddress)
+| summarize FailedRecords=count(), DistinctTenants=dcount(TenantLabel),
+    TenantScopes=make_set(TenantLabel, 10), WorkspaceScopes=make_set(WorkspaceLabel, 20),
+    FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated) by IPAddress
+| where DistinctTenants >= 2 and FailedRecords >= 10
+| order by FailedRecords desc
+// Shared NAT, VPN and cloud IPs can be benign. Investigate before taking action.
+// This sample is hunting logic; an approved scheduled rule requires entity mapping, tuning and review.
+
+// 4. Agent heartbeat freshness — per workspace and source resource.
+union
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-sec-a/providers/Microsoft.OperationalInsights/workspaces/law-a-primary").Heartbeat
+ | where TimeGenerated > ago(24h)
+ | extend WorkspaceLabel="A-primary", TenantLabel="Tenant-A"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, Computer, _ResourceId),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-sec-a-restricted/providers/Microsoft.OperationalInsights/workspaces/law-a-restricted").Heartbeat
+ | where TimeGenerated > ago(24h)
+ | extend WorkspaceLabel="A-restricted", TenantLabel="Tenant-A"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, Computer, _ResourceId),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-sec-b/providers/Microsoft.OperationalInsights/workspaces/law-b-primary").Heartbeat
+ | where TimeGenerated > ago(24h)
+ | extend WorkspaceLabel="B-primary", TenantLabel="Tenant-B"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, Computer, _ResourceId),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000004/resourceGroups/rg-sec-c/providers/Microsoft.OperationalInsights/workspaces/law-c-primary").Heartbeat
+ | where TimeGenerated > ago(24h)
+ | extend WorkspaceLabel="C-primary", TenantLabel="Tenant-C"
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, Computer, _ResourceId)
+| summarize LastSeen=max(TimeGenerated), Records=count() by TenantLabel, WorkspaceLabel, Computer, _ResourceId
+| extend MinutesSinceHeartbeat=datetime_diff("minute", now(), LastSeen)
+| order by MinutesSinceHeartbeat desc
+// Compare against expected inventory, including devices that never reported.
+
+// 5. Billable ingestion by tenant, workspace and table.
+union
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-sec-a/providers/Microsoft.OperationalInsights/workspaces/law-a-primary").Usage
+ | where TimeGenerated > ago(7d)
+ | extend WorkspaceLabel="A-primary", TenantLabel="Tenant-A"
+ | where IsBillable == true
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, DataType, Quantity),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-sec-a-restricted/providers/Microsoft.OperationalInsights/workspaces/law-a-restricted").Usage
+ | where TimeGenerated > ago(7d)
+ | extend WorkspaceLabel="A-restricted", TenantLabel="Tenant-A"
+ | where IsBillable == true
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, DataType, Quantity),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-sec-b/providers/Microsoft.OperationalInsights/workspaces/law-b-primary").Usage
+ | where TimeGenerated > ago(7d)
+ | extend WorkspaceLabel="B-primary", TenantLabel="Tenant-B"
+ | where IsBillable == true
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, DataType, Quantity),
+(workspace("/subscriptions/00000000-0000-0000-0000-000000000004/resourceGroups/rg-sec-c/providers/Microsoft.OperationalInsights/workspaces/law-c-primary").Usage
+ | where TimeGenerated > ago(7d)
+ | extend WorkspaceLabel="C-primary", TenantLabel="Tenant-C"
+ | where IsBillable == true
+ | project TimeGenerated, WorkspaceLabel, TenantLabel, DataType, Quantity)
+| summarize BillableGB=sum(Quantity)/1000.0 by TenantLabel, WorkspaceLabel, DataType, bin(TimeGenerated, 1d)
+| order by TimeGenerated desc, BillableGB desc
+// Quantity is MB; volume estimate only, not a bill or price estimate.

@@ -9,6 +9,7 @@ Enterprise SIEM architecture, security telemetry onboarding, infrastructure depl
 | Project | Scope |
 |---|---|
 | [01 — Enterprise Sentinel Architecture](implementation/01-enterprise-sentinel-architecture/README.md) | Reference architecture, source inventory, access, capacity, deployment and acceptance criteria |
+| [02 — Multi-Tenant and Multi-Workspace Architecture](implementation/02-multi-tenant-multi-workspace/README.md) | Azure Lighthouse, Defender multitenant management, cross-workspace KQL and delegated access |
 
 ## Engineering approach
 

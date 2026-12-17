@@ -1,0 +1,5 @@
+tenant_label,workspace_label,workspace_resource_id,portal_role,access_boundary
+Tenant-A,A-primary,/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-sec-a/providers/Microsoft.OperationalInsights/workspaces/law-a-primary,Primary,Approved tenant SOC group
+Tenant-A,A-restricted,/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-sec-a-restricted/providers/Microsoft.OperationalInsights/workspaces/law-a-restricted,Secondary,Restricted group only
+Tenant-B,B-primary,/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg-sec-b/providers/Microsoft.OperationalInsights/workspaces/law-b-primary,Primary,Approved tenant SOC group
+Tenant-C,C-primary,/subscriptions/00000000-0000-0000-0000-000000000004/resourceGroups/rg-sec-c/providers/Microsoft.OperationalInsights/workspaces/law-c-primary,Primary,Approved tenant SOC group

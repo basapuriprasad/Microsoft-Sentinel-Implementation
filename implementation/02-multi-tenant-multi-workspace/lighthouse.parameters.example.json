@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "mspOfferName": {
+      "value": "Central SOC - Sentinel read only"
+    },
+    "mspOfferDescription": {
+      "value": "Approved read-only delegation for one security resource group"
+    },
+    "managedByTenantId": {
+      "value": "00000000-0000-0000-0000-000000000010"
+    },
+    "authorizations": {
+      "value": [
+        {
+          "principalId": "00000000-0000-0000-0000-000000000011",
+          "principalIdDisplayName": "SOC Sentinel Readers",
+          "roleDefinitionId": "8d289c81-5878-46d4-8554-54e1e3d8b5cb"
+        }
+      ]
+    }
+  }
+}

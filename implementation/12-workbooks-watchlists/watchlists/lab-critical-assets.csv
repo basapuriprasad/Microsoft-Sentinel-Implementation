@@ -1,0 +1,3 @@
+AssetName,Criticality,Owner
+app01.example.invalid,High,AppTeam
+db01.example.invalid,Critical,DataTeam

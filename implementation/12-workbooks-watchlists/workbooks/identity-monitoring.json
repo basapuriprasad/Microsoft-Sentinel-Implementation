@@ -1,0 +1,93 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Identity Monitoring\n\nInteractive Entra sign-ins only; failed records include interruptions and conditional access outcomes. Treat counts as investigation signals, not confirmed attacks.\n\nFixed UTC lookbacks are shown in panel queries. Missing tables or permissions must be investigated, not interpreted as zero risk."
+      },
+      "name": "intro"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Interactive sign-in trend",
+        "query": "SigninLogs\n| where TimeGenerated > ago(7d)\n| summarize Success=countif(ResultType==\"0\"), NonSuccess=countif(isnotempty(ResultType) and ResultType!=\"0\") by bin(TimeGenerated,1h)\n| order by TimeGenerated asc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 604800000
+        },
+        "visualization": "timechart"
+      },
+      "name": "query-1"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Non-success sign-in result codes",
+        "query": "SigninLogs\n| where TimeGenerated > ago(24h) and isnotempty(ResultType) and ResultType!=\"0\"\n| summarize Records=count() by ResultType,ResultDescription\n| top 20 by Records desc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "visualization": "table"
+      },
+      "name": "query-2"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "VIP identity enrichment",
+        "query": "let VIP=_GetWatchlist('lab-vip-users')\n| where isnotempty(SearchKey)\n| summarize BusinessRole=take_any(tostring(BusinessRole)) by UserKey=tolower(SearchKey);\nSigninLogs\n| where TimeGenerated > ago(24h) and isnotempty(ResultType) and ResultType!=\"0\"\n| extend UserKey=tolower(UserPrincipalName)\n| join kind=inner VIP on UserKey\n| summarize Records=count(), LastSeen=max(TimeGenerated) by UserPrincipalName,BusinessRole,ResultType\n| order by Records desc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "visualization": "table"
+      },
+      "name": "query-3"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Directory role and group changes",
+        "query": "AuditLogs\n| where TimeGenerated > ago(7d)\n| where Category in~ (\"RoleManagement\",\"GroupManagement\")\n| summarize Records=count() by OperationName,Result\n| order by Records desc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 604800000
+        },
+        "visualization": "table"
+      },
+      "name": "query-4"
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

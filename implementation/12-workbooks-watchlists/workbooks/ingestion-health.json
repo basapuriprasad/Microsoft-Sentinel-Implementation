@@ -1,0 +1,93 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Ingestion Health\n\nExpected inventory must be replaced with approved local values. No records is not proof of a clean or healthy source. Usage is not an invoice.\n\nFixed UTC lookbacks are shown in panel queries. Missing tables or permissions must be investigated, not interpreted as zero risk."
+      },
+      "name": "intro"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Daily billable ingestion by table",
+        "query": "Usage\n| where TimeGenerated >= startofday(ago(7d)) and TimeGenerated < startofday(now())\n| where IsBillable == true\n| summarize GB=sum(Quantity)/1000.0 by Day=bin(TimeGenerated,1d), DataType\n| order by Day desc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 691200000
+        },
+        "visualization": "table"
+      },
+      "name": "query-1"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Expected AMA resource heartbeat",
+        "query": "let Expected=_GetWatchlist('lab-expected-ama')\n| where isnotempty(SearchKey)\n| summarize HostLabel=take_any(tostring(HostLabel)) by ResourceId=tolower(SearchKey);\nExpected\n| join kind=leftouter (Heartbeat | where TimeGenerated > ago(24h) | summarize LastSeen=max(TimeGenerated) by ResourceId=tolower(_ResourceId)) on ResourceId\n| extend State=case(isnull(LastSeen),\"No records\",LastSeen<ago(10m),\"Stale\",\"Recent\")\n| project HostLabel,ResourceId,LastSeen,State",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "visualization": "table"
+      },
+      "name": "query-2"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Windows ingestion latency",
+        "query": "SecurityEvent\n| where TimeGenerated > ago(24h)\n| extend DelaySeconds=datetime_diff(\"second\",ingestion_time(),TimeGenerated)\n| summarize Records=count(), P95DelaySeconds=percentile(DelaySeconds,95), LastEvent=max(TimeGenerated) by Computer\n| order by P95DelaySeconds desc\n| take 100",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "visualization": "table"
+      },
+      "name": "query-3"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Connector health events where enabled",
+        "query": "SentinelHealth\n| where TimeGenerated > ago(7d)\n| summarize Records=count(), LastSeen=max(TimeGenerated) by SentinelResourceKind,OperationName,Status\n| order by LastSeen desc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 604800000
+        },
+        "visualization": "table"
+      },
+      "name": "query-4"
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

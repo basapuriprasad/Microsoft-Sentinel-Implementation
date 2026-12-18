@@ -1,0 +1,20 @@
+// Execute independently. SearchKey is the configured key, not a source column name.
+// 01 Critical asset enrichment, illustrative Linux host matches
+let Critical=_GetWatchlist('lab-critical-assets')
+| where isnotempty(SearchKey)
+| summarize Criticality=take_any(tostring(Criticality)), AssetOwner=take_any(tostring(Owner)) by AssetKey=tolower(SearchKey);
+Syslog
+| where TimeGenerated > ago(24h)
+| extend AssetKey=tolower(Computer)
+| join kind=inner Critical on AssetKey
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Computer,Criticality,AssetOwner
+
+// 02 Watchlist uniqueness and blank-key check
+_GetWatchlist('lab-vip-users')
+| summarize Rows=count() by Key=tolower(SearchKey)
+| where isempty(Key) or Rows>1
+
+// 03 Verify synthetic monitored IP list
+_GetWatchlist('lab-monitored-ips')
+| project SearchKey,Reason,Owner
+// These addresses are documentation examples, not threat indicators.

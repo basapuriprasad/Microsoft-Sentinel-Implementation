@@ -1,0 +1,31 @@
+// 01 Incident status and severity
+SecurityIncident
+| where TimeGenerated > ago(90d)
+| summarize arg_max(TimeGenerated, *) by IncidentName
+| summarize Incidents=count() by Status, Severity
+
+// 02 Open incident aging
+SecurityIncident
+| where TimeGenerated > ago(90d)
+| summarize arg_max(TimeGenerated, *) by IncidentName
+| where Status in~ ("New","Active")
+| extend AgeHours=datetime_diff("hour",now(),CreatedTime)
+| project IncidentNumber,Title,Severity,Status,AgeHours,LastModifiedTime
+| order by AgeHours desc
+| take 100
+
+// 03 Observed unassigned incidents
+SecurityIncident
+| where TimeGenerated > ago(90d)
+| summarize arg_max(TimeGenerated, *) by IncidentName
+| where Status in~ ("New","Active")
+| where isempty(tostring(Owner.assignedTo)) and isempty(tostring(Owner.userPrincipalName))
+| project IncidentNumber,Title,Severity,CreatedTime
+| order by CreatedTime asc
+| take 100
+
+// 04 Alert records by provider
+SecurityAlert
+| where TimeGenerated > ago(7d)
+| summarize Alerts=dcount(SystemAlertId) by ProductName,AlertSeverity
+| order by Alerts desc

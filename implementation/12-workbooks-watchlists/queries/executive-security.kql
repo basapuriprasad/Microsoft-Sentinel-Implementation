@@ -1,0 +1,29 @@
+// 01 New incident trend (observed)
+SecurityIncident
+| where TimeGenerated > ago(90d)
+| summarize arg_max(TimeGenerated, *) by IncidentName
+| where CreatedTime > ago(30d)
+| summarize Incidents=count() by Day=bin(CreatedTime,1d)
+| order by Day asc
+
+// 02 Severity of observed new incidents
+SecurityIncident
+| where TimeGenerated > ago(90d)
+| summarize arg_max(TimeGenerated, *) by IncidentName
+| where CreatedTime > ago(30d)
+| summarize Incidents=count() by Severity
+
+// 03 Closure elapsed hours (observed closed cohort)
+SecurityIncident
+| where TimeGenerated > ago(90d)
+| summarize arg_max(TimeGenerated, *) by IncidentName
+| where Status =~ "Closed" and ClosedTime > ago(30d) and ClosedTime >= CreatedTime
+| extend Hours=(ClosedTime-CreatedTime)/1h
+| summarize ClosedIncidents=count(), MedianHours=percentile(Hours,50), P90Hours=percentile(Hours,90) by Severity
+
+// 04 Daily billable volume estimate
+Usage
+| where TimeGenerated >= startofday(ago(30d)) and TimeGenerated < startofday(now())
+| where IsBillable == true
+| summarize GB=sum(Quantity)/1000.0 by Day=bin(TimeGenerated,1d)
+| order by Day asc

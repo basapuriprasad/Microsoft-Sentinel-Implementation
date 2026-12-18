@@ -1,0 +1,93 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Firewall Monitoring\n\nPalo Alto CEF and Azure Firewall resource-specific data are queried separately. Vendor actions and device naming must be validated against source records.\n\nFixed UTC lookbacks are shown in panel queries. Missing tables or permissions must be investigated, not interpreted as zero risk."
+      },
+      "name": "intro"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Palo Alto traffic/action records",
+        "query": "CommonSecurityLog\n| where TimeGenerated > ago(24h) and DeviceVendor has \"Palo Alto\" and DeviceProduct !~ \"PAN-OS-Lab\"\n| summarize Records=count() by DeviceName,DeviceAction\n| order by Records desc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "visualization": "table"
+      },
+      "name": "query-1"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Expected Palo Alto device coverage",
+        "query": "let Expected=_GetWatchlist('lab-firewall-inventory')\n| where isnotempty(SearchKey)\n| summarize Site=take_any(tostring(Site)) by DeviceKey=tolower(SearchKey);\nExpected\n| join kind=leftouter (CommonSecurityLog | where TimeGenerated > ago(24h) and DeviceVendor has \"Palo Alto\" and DeviceProduct !~ \"PAN-OS-Lab\" | summarize LastSeen=max(TimeGenerated),Records=count() by DeviceKey=tolower(DeviceName)) on DeviceKey\n| extend State=case(isnull(LastSeen),\"No records\",LastSeen<ago(30m),\"Review freshness\",\"Recent\")\n| project DeviceKey,Site,LastSeen,Records,State",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "visualization": "table"
+      },
+      "name": "query-2"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Monitored IP matches (source only)",
+        "query": "let IPs=_GetWatchlist('lab-monitored-ips')\n| where isnotempty(SearchKey)\n| summarize Reason=take_any(tostring(Reason)) by IP=tostring(SearchKey);\nCommonSecurityLog\n| where TimeGenerated > ago(24h) and isnotempty(SourceIP)\n| join kind=inner IPs on $left.SourceIP==$right.IP\n| summarize Records=count(), LastSeen=max(TimeGenerated) by SourceIP,Reason,DeviceName,DeviceAction",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "visualization": "table"
+      },
+      "name": "query-3"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Azure Firewall network rules",
+        "query": "AZFWNetworkRule\n| where TimeGenerated > ago(24h)\n| summarize Records=count() by _ResourceId,Action,Rule\n| order by Records desc\n| take 100",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "visualization": "table"
+      },
+      "name": "query-4"
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

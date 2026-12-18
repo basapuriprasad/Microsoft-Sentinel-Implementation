@@ -1,0 +1,29 @@
+// 01 Daily billable ingestion by table
+Usage
+| where TimeGenerated >= startofday(ago(7d)) and TimeGenerated < startofday(now())
+| where IsBillable == true
+| summarize GB=sum(Quantity)/1000.0 by Day=bin(TimeGenerated,1d), DataType
+| order by Day desc
+
+// 02 Expected AMA resource heartbeat
+let Expected=_GetWatchlist('lab-expected-ama')
+| where isnotempty(SearchKey)
+| summarize HostLabel=take_any(tostring(HostLabel)) by ResourceId=tolower(SearchKey);
+Expected
+| join kind=leftouter (Heartbeat | where TimeGenerated > ago(24h) | summarize LastSeen=max(TimeGenerated) by ResourceId=tolower(_ResourceId)) on ResourceId
+| extend State=case(isnull(LastSeen),"No records",LastSeen<ago(10m),"Stale","Recent")
+| project HostLabel,ResourceId,LastSeen,State
+
+// 03 Windows ingestion latency
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second",ingestion_time(),TimeGenerated)
+| summarize Records=count(), P95DelaySeconds=percentile(DelaySeconds,95), LastEvent=max(TimeGenerated) by Computer
+| order by P95DelaySeconds desc
+| take 100
+
+// 04 Connector health events where enabled
+SentinelHealth
+| where TimeGenerated > ago(7d)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by SentinelResourceKind,OperationName,Status
+| order by LastSeen desc

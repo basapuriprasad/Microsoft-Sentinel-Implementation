@@ -1,0 +1,95 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspaceName": {
+      "type": "string"
+    },
+    "enableSyntheticWatchlists": {
+      "type": "bool",
+      "defaultValue": false
+    }
+  },
+  "resources": [
+    {
+      "condition": "[parameters('enableSyntheticWatchlists')]",
+      "type": "Microsoft.OperationalInsights/workspaces/providers/watchlists",
+      "apiVersion": "2023-02-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/lab-vip-users')]",
+      "properties": {
+        "displayName": "lab-vip-users",
+        "description": "Synthetic VIP identities for enrichment only",
+        "provider": "Portfolio Lab",
+        "source": "Local file",
+        "sourceType": "LocalFile",
+        "itemsSearchKey": "UserPrincipalName",
+        "contentType": "text/csv",
+        "rawContent": "UserPrincipalName,BusinessRole,Owner\nexecutive01@example.invalid,Executive,IdentityTeam\nfinance01@example.invalid,Finance,IdentityTeam\n"
+      }
+    },
+    {
+      "condition": "[parameters('enableSyntheticWatchlists')]",
+      "type": "Microsoft.OperationalInsights/workspaces/providers/watchlists",
+      "apiVersion": "2023-02-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/lab-critical-assets')]",
+      "properties": {
+        "displayName": "lab-critical-assets",
+        "description": "Synthetic critical asset names",
+        "provider": "Portfolio Lab",
+        "source": "Local file",
+        "sourceType": "LocalFile",
+        "itemsSearchKey": "AssetName",
+        "contentType": "text/csv",
+        "rawContent": "AssetName,Criticality,Owner\napp01.example.invalid,High,AppTeam\ndb01.example.invalid,Critical,DataTeam\n"
+      }
+    },
+    {
+      "condition": "[parameters('enableSyntheticWatchlists')]",
+      "type": "Microsoft.OperationalInsights/workspaces/providers/watchlists",
+      "apiVersion": "2023-02-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/lab-expected-ama')]",
+      "properties": {
+        "displayName": "lab-expected-ama",
+        "description": "Synthetic expected machine resource IDs",
+        "provider": "Portfolio Lab",
+        "source": "Local file",
+        "sourceType": "LocalFile",
+        "itemsSearchKey": "ResourceId",
+        "contentType": "text/csv",
+        "rawContent": "ResourceId,HostLabel\n/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.Compute/virtualMachines/win01,win01\n/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.HybridCompute/machines/linux01,linux01\n"
+      }
+    },
+    {
+      "condition": "[parameters('enableSyntheticWatchlists')]",
+      "type": "Microsoft.OperationalInsights/workspaces/providers/watchlists",
+      "apiVersion": "2023-02-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/lab-firewall-inventory')]",
+      "properties": {
+        "displayName": "lab-firewall-inventory",
+        "description": "Synthetic expected Palo Alto CEF names",
+        "provider": "Portfolio Lab",
+        "source": "Local file",
+        "sourceType": "LocalFile",
+        "itemsSearchKey": "DeviceName",
+        "contentType": "text/csv",
+        "rawContent": "DeviceName,Site,Owner\nfw01.example.invalid,SiteA,NetworkTeam\nfw02.example.invalid,SiteB,NetworkTeam\n"
+      }
+    },
+    {
+      "condition": "[parameters('enableSyntheticWatchlists')]",
+      "type": "Microsoft.OperationalInsights/workspaces/providers/watchlists",
+      "apiVersion": "2023-02-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/lab-monitored-ips')]",
+      "properties": {
+        "displayName": "lab-monitored-ips",
+        "description": "Documentation-only IPs for matching tests; not threat intelligence",
+        "provider": "Portfolio Lab",
+        "source": "Local file",
+        "sourceType": "LocalFile",
+        "itemsSearchKey": "IPAddress",
+        "contentType": "text/csv",
+        "rawContent": "IPAddress,Reason,Owner\n192.0.2.10,SyntheticReview,SOCTeam\n198.51.100.20,SyntheticReview,SOCTeam\n"
+      }
+    }
+  ]
+}

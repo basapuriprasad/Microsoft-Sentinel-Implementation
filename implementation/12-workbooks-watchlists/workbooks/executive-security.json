@@ -1,0 +1,93 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Executive Security\n\nAggregate security outcomes, not a security score. Closure elapsed time is not mean time to respond; reopened incidents and older missing records affect interpretation.\n\nFixed UTC lookbacks are shown in panel queries. Missing tables or permissions must be investigated, not interpreted as zero risk."
+      },
+      "name": "intro"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "New incident trend (observed)",
+        "query": "SecurityIncident\n| where TimeGenerated > ago(90d)\n| summarize arg_max(TimeGenerated, *) by IncidentName\n| where CreatedTime > ago(30d)\n| summarize Incidents=count() by Day=bin(CreatedTime,1d)\n| order by Day asc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "visualization": "timechart"
+      },
+      "name": "query-1"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Severity of observed new incidents",
+        "query": "SecurityIncident\n| where TimeGenerated > ago(90d)\n| summarize arg_max(TimeGenerated, *) by IncidentName\n| where CreatedTime > ago(30d)\n| summarize Incidents=count() by Severity",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "visualization": "barchart"
+      },
+      "name": "query-2"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Closure elapsed hours (observed closed cohort)",
+        "query": "SecurityIncident\n| where TimeGenerated > ago(90d)\n| summarize arg_max(TimeGenerated, *) by IncidentName\n| where Status =~ \"Closed\" and ClosedTime > ago(30d) and ClosedTime >= CreatedTime\n| extend Hours=(ClosedTime-CreatedTime)/1h\n| summarize ClosedIncidents=count(), MedianHours=percentile(Hours,50), P90Hours=percentile(Hours,90) by Severity",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "visualization": "table"
+      },
+      "name": "query-3"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Daily billable volume estimate",
+        "query": "Usage\n| where TimeGenerated >= startofday(ago(30d)) and TimeGenerated < startofday(now())\n| where IsBillable == true\n| summarize GB=sum(Quantity)/1000.0 by Day=bin(TimeGenerated,1d)\n| order by Day asc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 2678400000
+        },
+        "visualization": "timechart"
+      },
+      "name": "query-4"
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

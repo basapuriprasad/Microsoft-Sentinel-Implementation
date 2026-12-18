@@ -1,0 +1,29 @@
+// 01 Interactive sign-in trend
+SigninLogs
+| where TimeGenerated > ago(7d)
+| summarize Success=countif(ResultType=="0"), NonSuccess=countif(isnotempty(ResultType) and ResultType!="0") by bin(TimeGenerated,1h)
+| order by TimeGenerated asc
+
+// 02 Non-success sign-in result codes
+SigninLogs
+| where TimeGenerated > ago(24h) and isnotempty(ResultType) and ResultType!="0"
+| summarize Records=count() by ResultType,ResultDescription
+| top 20 by Records desc
+
+// 03 VIP identity enrichment
+let VIP=_GetWatchlist('lab-vip-users')
+| where isnotempty(SearchKey)
+| summarize BusinessRole=take_any(tostring(BusinessRole)) by UserKey=tolower(SearchKey);
+SigninLogs
+| where TimeGenerated > ago(24h) and isnotempty(ResultType) and ResultType!="0"
+| extend UserKey=tolower(UserPrincipalName)
+| join kind=inner VIP on UserKey
+| summarize Records=count(), LastSeen=max(TimeGenerated) by UserPrincipalName,BusinessRole,ResultType
+| order by Records desc
+
+// 04 Directory role and group changes
+AuditLogs
+| where TimeGenerated > ago(7d)
+| where Category in~ ("RoleManagement","GroupManagement")
+| summarize Records=count() by OperationName,Result
+| order by Records desc

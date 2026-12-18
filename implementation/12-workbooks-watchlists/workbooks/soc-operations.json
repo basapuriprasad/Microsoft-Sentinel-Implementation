@@ -1,0 +1,93 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# SOC Operations\n\nLatest observed incident state in a 90-day update window; older untouched incidents may be absent. Not an authoritative incident inventory.\n\nFixed UTC lookbacks are shown in panel queries. Missing tables or permissions must be investigated, not interpreted as zero risk."
+      },
+      "name": "intro"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Incident status and severity",
+        "query": "SecurityIncident\n| where TimeGenerated > ago(90d)\n| summarize arg_max(TimeGenerated, *) by IncidentName\n| summarize Incidents=count() by Status, Severity",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "visualization": "barchart"
+      },
+      "name": "query-1"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Open incident aging",
+        "query": "SecurityIncident\n| where TimeGenerated > ago(90d)\n| summarize arg_max(TimeGenerated, *) by IncidentName\n| where Status in~ (\"New\",\"Active\")\n| extend AgeHours=datetime_diff(\"hour\",now(),CreatedTime)\n| project IncidentNumber,Title,Severity,Status,AgeHours,LastModifiedTime\n| order by AgeHours desc\n| take 100",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "visualization": "table"
+      },
+      "name": "query-2"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Observed unassigned incidents",
+        "query": "SecurityIncident\n| where TimeGenerated > ago(90d)\n| summarize arg_max(TimeGenerated, *) by IncidentName\n| where Status in~ (\"New\",\"Active\")\n| where isempty(tostring(Owner.assignedTo)) and isempty(tostring(Owner.userPrincipalName))\n| project IncidentNumber,Title,Severity,CreatedTime\n| order by CreatedTime asc\n| take 100",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "visualization": "table"
+      },
+      "name": "query-3"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Alert records by provider",
+        "query": "SecurityAlert\n| where TimeGenerated > ago(7d)\n| summarize Alerts=dcount(SystemAlertId) by ProductName,AlertSeverity\n| order by Alerts desc",
+        "size": 1,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": [
+          "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+        ],
+        "timeContext": {
+          "durationMs": 604800000
+        },
+        "visualization": "table"
+      },
+      "name": "query-4"
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.OperationalInsights/workspaces/law-example"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

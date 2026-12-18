@@ -1,0 +1,30 @@
+// 01 Palo Alto traffic/action records
+CommonSecurityLog
+| where TimeGenerated > ago(24h) and DeviceVendor has "Palo Alto" and DeviceProduct !~ "PAN-OS-Lab"
+| summarize Records=count() by DeviceName,DeviceAction
+| order by Records desc
+
+// 02 Expected Palo Alto device coverage
+let Expected=_GetWatchlist('lab-firewall-inventory')
+| where isnotempty(SearchKey)
+| summarize Site=take_any(tostring(Site)) by DeviceKey=tolower(SearchKey);
+Expected
+| join kind=leftouter (CommonSecurityLog | where TimeGenerated > ago(24h) and DeviceVendor has "Palo Alto" and DeviceProduct !~ "PAN-OS-Lab" | summarize LastSeen=max(TimeGenerated),Records=count() by DeviceKey=tolower(DeviceName)) on DeviceKey
+| extend State=case(isnull(LastSeen),"No records",LastSeen<ago(30m),"Review freshness","Recent")
+| project DeviceKey,Site,LastSeen,Records,State
+
+// 03 Monitored IP matches (source only)
+let IPs=_GetWatchlist('lab-monitored-ips')
+| where isnotempty(SearchKey)
+| summarize Reason=take_any(tostring(Reason)) by IP=tostring(SearchKey);
+CommonSecurityLog
+| where TimeGenerated > ago(24h) and isnotempty(SourceIP)
+| join kind=inner IPs on $left.SourceIP==$right.IP
+| summarize Records=count(), LastSeen=max(TimeGenerated) by SourceIP,Reason,DeviceName,DeviceAction
+
+// 04 Azure Firewall network rules
+AZFWNetworkRule
+| where TimeGenerated > ago(24h)
+| summarize Records=count() by _ResourceId,Action,Rule
+| order by Records desc
+| take 100

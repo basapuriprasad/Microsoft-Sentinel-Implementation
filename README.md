@@ -17,6 +17,7 @@ Enterprise SIEM architecture, security telemetry onboarding, infrastructure depl
 | [07 — Custom REST API Log Ingestion](implementation/07-custom-rest-api-log-ingestion/README.md) | Azure Functions, Python, direct DCR, managed identity, cursor checkpointing and retry handling |
 | [08 — Data Collection Rules and Transformations](implementation/08-dcr-transformations/README.md) | Ingestion-time filtering, schema normalization, field minimization, DCR associations and cost modelling |
 | [09 — RBAC and Access Management](implementation/09-rbac-access-management/README.md) | Entra ID, PIM, custom roles, managed identities, Defender unified RBAC and access auditing |
+| [10 — Data Retention and Cost Optimization](implementation/10-retention-cost-optimization/README.md) | Table plans, Sentinel data lake, retention, commitment tiers, cost modelling and monitoring |
 
 ## Engineering approach
 

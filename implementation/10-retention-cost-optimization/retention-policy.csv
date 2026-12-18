@@ -1,0 +1,11 @@
+table,proposed_analytics_days,proposed_total_days,placement_intent,approval_condition
+SecurityEvent,90,365,Analytics,Validate identity and host detection lookbacks and audit requirements
+SigninLogs,90,365,Analytics,Confirm identity investigation requirements and licensing
+AuditLogs,90,730,Analytics,Confirm directory audit evidence policy
+AzureActivity,90,730,Analytics,Confirm control-plane audit retention and included ingestion benefit
+CommonSecurityLog,90,365,Analytics for active firewall detection,Review required CEF fields and rule dependencies
+AWSCloudTrail,90,365,Analytics,Confirm cloud audit and source S3 retention
+SecurityIncident,90,365,Analytics where configurable,Respect service-managed retention and dependencies
+CostLabAnalytics_CL,90,365,Analytics,Isolated lab example
+CostLabBasic_CL,,365,Basic,Isolated low-touch lab example only
+VerboseCustom_CL,,365,Auxiliary or lake only if eligible,No required real-time detection and approved search workflow

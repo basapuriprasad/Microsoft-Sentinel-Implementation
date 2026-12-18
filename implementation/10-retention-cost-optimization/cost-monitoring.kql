@@ -1,0 +1,71 @@
+// Run separately in the approved workspace; Usage quantities are MB.
+// Exclude current incomplete UTC day. Usage is a volume estimate, not an invoice.
+
+// 01 Daily billable volume by table
+Usage
+| where TimeGenerated >= startofday(ago(30d)) and TimeGenerated < startofday(now())
+| where IsBillable == true
+| summarize GB=sum(Quantity)/1000.0 by Day=bin(TimeGenerated,1d), DataType
+| order by Day desc, GB desc
+
+// 02 Top tables by measured billable volume
+Usage
+| where TimeGenerated >= startofday(ago(30d)) and TimeGenerated < startofday(now())
+| where IsBillable == true
+| summarize GB=sum(Quantity)/1000.0 by DataType
+| top 15 by GB desc
+
+// 03 Daily workspace volume with explicit days (missing usage is not confirmed zero)
+let Days=range Day from startofday(ago(30d)) to startofday(ago(1d)) step 1d;
+Days
+| join kind=leftouter (Usage | where TimeGenerated >= startofday(ago(30d)) and TimeGenerated < startofday(now()) | summarize GB=sumif(Quantity,IsBillable==true)/1000.0, UsageRecords=count() by Day=bin(TimeGenerated,1d)) on Day
+| extend Coverage=iff(isnull(UsageRecords),"No usage rows - investigate","Observed")
+| project Day, GB, Coverage
+| order by Day asc
+// Filter to actual Analytics billable meter/plan using external table inventory and Cost Management before feeding calculator.
+
+// 04 Same-table seven-day comparison; full UTC days
+Usage
+| where TimeGenerated >= startofday(ago(14d)) and TimeGenerated < startofday(now())
+| where IsBillable == true
+| summarize RecentGB=sumif(Quantity,TimeGenerated >= startofday(ago(7d)))/1000.0,
+    PreviousGB=sumif(Quantity,TimeGenerated < startofday(ago(7d)))/1000.0 by DataType
+| extend ChangePct=iff(PreviousGB>0,100.0*(RecentGB-PreviousGB)/PreviousGB,real(null))
+| order by RecentGB desc
+
+// 05 Firewall billable bytes by device, Analytics context only
+CommonSecurityLog
+| where TimeGenerated > ago(7d) and _IsBillable =~ "true"
+| summarize GB=sum(_BilledSize)/1e9, Records=count() by DeviceVendor,DeviceName
+| top 20 by GB desc
+
+// 06 Windows security volume by event ID
+SecurityEvent
+| where TimeGenerated > ago(7d) and _IsBillable =~ "true"
+| summarize GB=sum(_BilledSize)/1e9, Records=count() by EventID
+| top 20 by GB desc
+
+// 07 Syslog volume by facility and severity
+Syslog
+| where TimeGenerated > ago(7d) and _IsBillable =~ "true"
+| summarize GB=sum(_BilledSize)/1e9, Records=count() by Facility,SeverityLevel
+| order by GB desc
+
+// 08 Ingestion delay and source freshness after a change
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second",ingestion_time(),TimeGenerated)
+| summarize LastEvent=max(TimeGenerated), P95Delay=percentile(DelaySeconds,95), Records=count() by Computer
+
+// 09 Table management and DCR changes
+AzureActivity
+| where TimeGenerated > ago(30d)
+| where OperationNameValue in~ ("Microsoft.OperationalInsights/workspaces/tables/write","Microsoft.OperationalInsights/workspaces/write","Microsoft.Insights/dataCollectionRules/write")
+| project TimeGenerated, OperationNameValue, ActivityStatusValue, Caller, _ResourceId
+
+// 10 DCR error monitoring where configured
+DCRLogErrors
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by _ResourceId
+
+// Do not assume all plans/lake usage appears in Usage. Compare billing exports, table insights and lake metrics.

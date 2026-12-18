@@ -1,0 +1,4 @@
+AzureActivity
+| where OperationNameValue in~ ("Microsoft.Authorization/roleAssignments/write", "Microsoft.Authorization/roleAssignments/delete")
+| where ActivityStatusValue =~ "Success"
+| project TimeGenerated, Caller, OperationNameValue, CorrelationId, _ResourceId

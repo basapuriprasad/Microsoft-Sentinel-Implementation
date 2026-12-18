@@ -1,0 +1,27 @@
+// Execute separately after approved onboarding and data delivery.
+// 01 Azure Activity coverage
+AzureActivity
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by SubscriptionId, CategoryValue
+
+// 02 Linux authentication collection
+Syslog
+| where TimeGenerated > ago(24h)
+| where Facility in~ ("auth","authpriv")
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Computer, Facility, SeverityLevel
+
+// 03 Agent heartbeat
+Heartbeat
+| where TimeGenerated > ago(24h)
+| summarize LastHeartbeat=max(TimeGenerated) by Computer, _ResourceId
+
+// 04 Infrastructure change monitoring
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue in~ ("Microsoft.Insights/dataCollectionRules/write","Microsoft.Insights/diagnosticSettings/write","Microsoft.SecurityInsights/alertRules/write")
+| project TimeGenerated, Caller, OperationNameValue, ActivityStatusValue, _ResourceId
+
+// 05 Billable volume
+Usage
+| where TimeGenerated > ago(7d) and IsBillable == true
+| summarize GB=sum(Quantity)/1000.0 by DataType, bin(TimeGenerated,1d)

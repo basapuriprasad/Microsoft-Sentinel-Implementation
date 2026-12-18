@@ -1,0 +1,4 @@
+AzureActivity
+| where OperationNameValue =~ "Microsoft.Insights/diagnosticSettings/delete"
+| where ActivityStatusValue =~ "Success"
+| project TimeGenerated, Caller, OperationNameValue, CorrelationId, _ResourceId

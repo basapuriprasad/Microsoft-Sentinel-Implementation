@@ -1,0 +1,31 @@
+# Copy to .github/workflows/sentinel-terraform-validation.yml after repository owner review.
+name: Sentinel Terraform validation
+on:
+  pull_request:
+    paths:
+      - "implementation/11-terraform-sentinel-deployment/**"
+  push:
+    paths:
+      - "implementation/11-terraform-sentinel-deployment/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: implementation/11-terraform-sentinel-deployment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - name: Format for validation
+        run: terraform fmt -recursive
+      - name: Initialize without state access
+        run: terraform init -backend=false -input=false
+      - name: Validate
+        run: terraform validate -no-color

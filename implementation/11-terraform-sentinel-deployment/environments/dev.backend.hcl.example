@@ -1,0 +1,4 @@
+storage_account_name = "replacewithstateaccount"
+container_name       = "tfstate-dev"
+key                  = "sentinel/dev.tfstate"
+use_azuread_auth      = true

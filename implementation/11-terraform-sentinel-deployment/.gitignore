@@ -1,0 +1,13 @@
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.plan
+*.tfvars
+*.tfvars.json
+*.backend.hcl
+.env
+.env.*
+crash.log
+crash.*.log
+# Commit the reviewed .terraform.lock.hcl after provider initialization.

@@ -1,0 +1,9 @@
+environment            = "prod"
+location               = "centralindia"
+name_prefix            = "replace-with-unique-prefix"
+retention_days         = 90
+enable_activity_export = false
+enable_analytics_rules = false
+linux_machine_ids      = {}
+reader_group_ids       = []
+tags                   = { Project = "SentinelPortfolio" }

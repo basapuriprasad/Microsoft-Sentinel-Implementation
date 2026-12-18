@@ -1,0 +1,52 @@
+[
+  {
+    "TimeGenerated": "2026-01-01T12:00:00Z",
+    "EventId": "LAB-T001",
+    "EventType": "HEALTHCHECK",
+    "Severity": "INFO",
+    "Result": "SUCCESS",
+    "SourceIp": "192.0.2.10",
+    "RawPayload": "synthetic routine check",
+    "AuthorizationHeader": "FAKE_TEST_ONLY"
+  },
+  {
+    "TimeGenerated": "2026-01-01T12:00:01Z",
+    "EventId": "LAB-T002",
+    "EventType": "HEALTHCHECK",
+    "Severity": "WARN",
+    "Result": "FAILURE",
+    "SourceIp": "192.0.2.10",
+    "RawPayload": "synthetic failure",
+    "AuthorizationHeader": "FAKE_TEST_ONLY"
+  },
+  {
+    "TimeGenerated": "2026-01-01T12:00:02Z",
+    "EventId": "LAB-T003",
+    "EventType": "LOGIN",
+    "Severity": "INFO",
+    "Result": "SUCCESS",
+    "SourceIp": "198.51.100.20",
+    "RawPayload": "synthetic authentication",
+    "AuthorizationHeader": "FAKE_TEST_ONLY"
+  },
+  {
+    "TimeGenerated": "2026-01-01T12:00:03Z",
+    "EventId": "LAB-T004",
+    "EventType": "LOGIN",
+    "Severity": "HIGH",
+    "Result": "FAILURE",
+    "SourceIp": "198.51.100.21",
+    "RawPayload": "synthetic failed login",
+    "AuthorizationHeader": "FAKE_TEST_ONLY"
+  },
+  {
+    "TimeGenerated": "2026-01-01T12:00:04Z",
+    "EventId": "LAB-T005",
+    "EventType": "UNKNOWN",
+    "Severity": "",
+    "Result": "",
+    "SourceIp": "",
+    "RawPayload": "synthetic unknown event",
+    "AuthorizationHeader": "FAKE_TEST_ONLY"
+  }
+]

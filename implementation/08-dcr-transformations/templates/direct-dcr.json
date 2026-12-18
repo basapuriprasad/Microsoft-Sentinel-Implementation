@@ -1,0 +1,135 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspaceName": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string"
+    },
+    "dcrName": {
+      "type": "string",
+      "defaultValue": "dcr-transform-lab-direct"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2022-10-01",
+      "name": "[format('{0}/TransformLab_CL',parameters('workspaceName'))]",
+      "properties": {
+        "plan": "Analytics",
+        "schema": {
+          "name": "TransformLab_CL",
+          "columns": [
+            {
+              "name": "TimeGenerated",
+              "type": "datetime"
+            },
+            {
+              "name": "EventId",
+              "type": "string"
+            },
+            {
+              "name": "EventType",
+              "type": "string"
+            },
+            {
+              "name": "Severity",
+              "type": "string"
+            },
+            {
+              "name": "Result",
+              "type": "string"
+            },
+            {
+              "name": "SourceIp",
+              "type": "string"
+            },
+            {
+              "name": "SourceSystem",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/dataCollectionRules",
+      "apiVersion": "2023-03-11",
+      "name": "[parameters('dcrName')]",
+      "location": "[parameters('location')]",
+      "kind": "Direct",
+      "properties": {
+        "destinations": {
+          "logAnalytics": [
+            {
+              "name": "workspace",
+              "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+            }
+          ]
+        },
+        "streamDeclarations": {
+          "Custom-TransformLabInput": {
+            "columns": [
+              {
+                "name": "TimeGenerated",
+                "type": "datetime"
+              },
+              {
+                "name": "EventId",
+                "type": "string"
+              },
+              {
+                "name": "EventType",
+                "type": "string"
+              },
+              {
+                "name": "Severity",
+                "type": "string"
+              },
+              {
+                "name": "Result",
+                "type": "string"
+              },
+              {
+                "name": "SourceIp",
+                "type": "string"
+              },
+              {
+                "name": "RawPayload",
+                "type": "string"
+              },
+              {
+                "name": "AuthorizationHeader",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-TransformLabInput"
+            ],
+            "destinations": [
+              "workspace"
+            ],
+            "transformKql": "source | extend EventType=tolower(EventType), Severity=tolower(Severity), Result=tolower(Result) | where not(EventType == 'healthcheck' and Severity == 'info' and Result == 'success') | project TimeGenerated, EventId, EventType, Severity, Result, SourceIp, SourceSystem='TransformLab'",
+            "outputStream": "Custom-TransformLab_CL"
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'TransformLab_CL')]"
+      ]
+    }
+  ],
+  "outputs": {
+    "dcrResourceId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('dcrName'))]"
+    }
+  }
+}

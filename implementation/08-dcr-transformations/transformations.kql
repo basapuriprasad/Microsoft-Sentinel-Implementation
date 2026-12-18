@@ -1,0 +1,12 @@
+// Deployable expressions; execute separately in the DCR transformation editor.
+// 01 Direct API: normalization, exact health filter and output allowlist.
+source
+| extend EventType=tolower(EventType), Severity=tolower(Severity), Result=tolower(Result)
+| where not(EventType == 'healthcheck' and Severity == 'info' and Result == 'success')
+| project TimeGenerated, EventId, EventType, Severity, Result, SourceIp, SourceSystem='TransformLab'
+
+// 02 Linux Syslog: exact lab marker only; retain the standard schema.
+source
+| where not(Facility =~ 'local5' and ProcessName == 'sentinel-transform-lab' and SeverityLevel =~ 'info' and SyslogMessage == 'LAB_HEALTH_OK')
+
+// source is the virtual incoming stream, not a stored table.

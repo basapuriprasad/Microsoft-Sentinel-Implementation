@@ -1,0 +1,38 @@
+[
+  {
+    "TimeGenerated": "2026-01-01T12:00:01Z",
+    "EventId": "LAB-T002",
+    "EventType": "healthcheck",
+    "Severity": "warn",
+    "Result": "failure",
+    "SourceIp": "192.0.2.10",
+    "SourceSystem": "TransformLab"
+  },
+  {
+    "TimeGenerated": "2026-01-01T12:00:02Z",
+    "EventId": "LAB-T003",
+    "EventType": "login",
+    "Severity": "info",
+    "Result": "success",
+    "SourceIp": "198.51.100.20",
+    "SourceSystem": "TransformLab"
+  },
+  {
+    "TimeGenerated": "2026-01-01T12:00:03Z",
+    "EventId": "LAB-T004",
+    "EventType": "login",
+    "Severity": "high",
+    "Result": "failure",
+    "SourceIp": "198.51.100.21",
+    "SourceSystem": "TransformLab"
+  },
+  {
+    "TimeGenerated": "2026-01-01T12:00:04Z",
+    "EventId": "LAB-T005",
+    "EventType": "unknown",
+    "Severity": "",
+    "Result": "",
+    "SourceIp": "",
+    "SourceSystem": "TransformLab"
+  }
+]

@@ -1,0 +1,61 @@
+// Execute separately after controlled ingestion.
+// 01 Retained event inventory
+TransformLab_CL
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by EventType, Severity, Result
+
+// 02 Expected sample IDs; run in a dedicated test window.
+let Expected=datatable(EventId:string,ShouldRetain:bool)["LAB-T001",false,"LAB-T002",true,"LAB-T003",true,"LAB-T004",true,"LAB-T005",true];
+Expected
+| join kind=leftouter (TransformLab_CL | where TimeGenerated > ago(1h) | summarize Observed=count() by EventId) on EventId
+| extend Observed=coalesce(Observed,0)
+| extend Outcome=iff((ShouldRetain and Observed>0) or (not(ShouldRetain) and Observed==0),"Expected","Investigate")
+| project EventId,ShouldRetain,Observed,Outcome
+// Absence is not proof of filtering until positive controls and source submission are confirmed.
+
+// 03 Check normalization
+TransformLab_CL
+| where TimeGenerated > ago(24h)
+| where EventType != tolower(EventType) or Severity != tolower(Severity) or Result != tolower(Result)
+| count
+
+// 04 Check stored schema: RawPayload and AuthorizationHeader must not exist.
+TransformLab_CL
+| getschema
+| project ColumnName, ColumnType
+
+// 05 Retained security/unknown sample records
+TransformLab_CL
+| where TimeGenerated > ago(1h)
+| where EventId in ("LAB-T002","LAB-T003","LAB-T004","LAB-T005")
+| project EventId, EventType, Severity, Result, SourceSystem
+
+// 06 Syslog exact marker verification
+Syslog
+| where TimeGenerated > ago(1h)
+| where Facility =~ "local5" and ProcessName == "sentinel-transform-lab"
+| summarize Records=count() by SeverityLevel, SyslogMessage
+// Scope to the pilot host and test interval; other DCRs may cause duplicates.
+
+// 07 Billable output volume
+TransformLab_CL
+| where TimeGenerated > ago(7d) and _IsBillable =~ "true"
+| summarize GB=sum(_BilledSize)/1e9, Records=count() by bin(TimeGenerated,1d)
+
+// 08 Ingestion delay
+TransformLab_CL
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second",ingestion_time(),TimeGenerated)
+| summarize P95DelaySeconds=percentile(DelaySeconds,95), Records=count() by SourceSystem
+
+// 09 Duplicate test records
+TransformLab_CL
+| where TimeGenerated > ago(24h)
+| summarize Copies=count() by EventId
+| where Copies>1
+
+// 10 DCR processing errors, if diagnostic collection configured
+DCRLogErrors
+| where TimeGenerated > ago(24h)
+| summarize Errors=count(), LastSeen=max(TimeGenerated) by _ResourceId
+// Confirm diagnostics/table availability and inspect actual error details in restricted context.

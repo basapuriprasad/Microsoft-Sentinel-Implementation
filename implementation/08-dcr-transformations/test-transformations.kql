@@ -1,0 +1,29 @@
+// Query-time harness: execute each section separately in Logs.
+// datatable and let are for testing, not part of the deployed expression.
+// 01 Direct input: expect LAB-T002 through LAB-T005, no payload/header columns.
+let source=datatable(TimeGenerated:datetime,EventId:string,EventType:string,Severity:string,Result:string,SourceIp:string,RawPayload:string,AuthorizationHeader:string)
+[
+ datetime(2026-01-01T12:00:00Z), "LAB-T001", "HEALTHCHECK", "INFO", "SUCCESS", "192.0.2.10", "synthetic routine check", "FAKE_TEST_ONLY",
+ datetime(2026-01-01T12:00:01Z), "LAB-T002", "HEALTHCHECK", "WARN", "FAILURE", "192.0.2.10", "synthetic failure", "FAKE_TEST_ONLY",
+ datetime(2026-01-01T12:00:02Z), "LAB-T003", "LOGIN", "INFO", "SUCCESS", "198.51.100.20", "synthetic authentication", "FAKE_TEST_ONLY",
+ datetime(2026-01-01T12:00:03Z), "LAB-T004", "LOGIN", "HIGH", "FAILURE", "198.51.100.21", "synthetic failed login", "FAKE_TEST_ONLY",
+ datetime(2026-01-01T12:00:04Z), "LAB-T005", "UNKNOWN", "", "", "", "synthetic unknown event", "FAKE_TEST_ONLY"
+];
+source
+| extend EventType=tolower(EventType), Severity=tolower(Severity), Result=tolower(Result)
+| where not(EventType == 'healthcheck' and Severity == 'info' and Result == 'success')
+| project TimeGenerated, EventId, EventType, Severity, Result, SourceIp, SourceSystem='TransformLab'
+| order by EventId asc
+
+// 02 Syslog filter: expect B, C and D retained, only A excluded.
+let source=datatable(TestId:string,TimeGenerated:datetime,Facility:string,ProcessName:string,SeverityLevel:string,SyslogMessage:string)
+[
+ "A", datetime(2026-01-01), "local5", "sentinel-transform-lab", "info", "LAB_HEALTH_OK",
+ "B", datetime(2026-01-01), "local5", "sentinel-transform-lab", "warning", "LAB_HEALTH_OK",
+ "C", datetime(2026-01-01), "local5", "sentinel-transform-lab", "info", "LAB_HEALTH_FAILED",
+ "D", datetime(2026-01-01), "authpriv", "sshd", "info", "LAB_HEALTH_OK"
+];
+source
+| where not(Facility =~ 'local5' and ProcessName == 'sentinel-transform-lab' and SeverityLevel =~ 'info' and SyslogMessage == 'LAB_HEALTH_OK')
+| project TestId
+// D tests the predicate only; the deployed local5 DCR does not collect authpriv.

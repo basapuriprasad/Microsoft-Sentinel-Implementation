@@ -15,6 +15,7 @@ Enterprise SIEM architecture, security telemetry onboarding, infrastructure depl
 | [05 — Palo Alto Firewall Integration](implementation/05-palo-alto-firewall-integration/README.md) | CEF via AMA, Linux forwarder, PAN-OS configuration, resilience and KQL verification |
 | [06 — AWS CloudTrail Integration](implementation/06-aws-cloudtrail-integration/README.md) | S3/SQS connector, OIDC federation, scoped IAM, CloudFormation and ingestion verification |
 | [07 — Custom REST API Log Ingestion](implementation/07-custom-rest-api-log-ingestion/README.md) | Azure Functions, Python, direct DCR, managed identity, cursor checkpointing and retry handling |
+| [08 — Data Collection Rules and Transformations](implementation/08-dcr-transformations/README.md) | Ingestion-time filtering, schema normalization, field minimization, DCR associations and cost modelling |
 
 ## Engineering approach
 

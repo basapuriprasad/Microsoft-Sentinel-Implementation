@@ -1,0 +1,70 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "securityResourceGroup": {
+      "type": "string"
+    },
+    "roleNamePrefix": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 48
+    }
+  },
+  "variables": {
+    "assignableScope": "[resourceId('Microsoft.Resources/resourceGroups', parameters('securityResourceGroup'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Authorization/roleDefinitions",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(variables('assignableScope'), 'Telemetry Reader', 'sentinel-reference-v1')]",
+      "properties": {
+        "roleName": "[concat(parameters('roleNamePrefix'), ' - Telemetry Reader')]",
+        "description": "Read only Heartbeat and AzureActivity through legacy table-scoped Log Analytics permissions.",
+        "type": "CustomRole",
+        "assignableScopes": [
+          "[variables('assignableScope')]"
+        ],
+        "permissions": [
+          {
+            "actions": [
+              "Microsoft.OperationalInsights/workspaces/read",
+              "Microsoft.OperationalInsights/workspaces/query/read",
+              "Microsoft.OperationalInsights/workspaces/query/Heartbeat/read",
+              "Microsoft.OperationalInsights/workspaces/query/AzureActivity/read"
+            ],
+            "notActions": [],
+            "dataActions": [],
+            "notDataActions": []
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleDefinitions",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(variables('assignableScope'), 'DCR Inspector', 'sentinel-reference-v1')]",
+      "properties": {
+        "roleName": "[concat(parameters('roleNamePrefix'), ' - DCR Inspector')]",
+        "description": "Inspect data collection rule and endpoint configuration without write or log data rights.",
+        "type": "CustomRole",
+        "assignableScopes": [
+          "[variables('assignableScope')]"
+        ],
+        "permissions": [
+          {
+            "actions": [
+              "Microsoft.Insights/dataCollectionRules/read",
+              "Microsoft.Insights/dataCollectionEndpoints/read",
+              "Microsoft.Insights/dataCollectionRuleAssociations/read"
+            ],
+            "notActions": [],
+            "dataActions": [],
+            "notDataActions": []
+          }
+        ]
+      }
+    }
+  ]
+}

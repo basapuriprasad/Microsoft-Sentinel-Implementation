@@ -1,0 +1,76 @@
+// Run independently in the workspace receiving Azure Activity and Entra AuditLogs.
+// Use approved scopes and retain evidence securely; these are investigation queries.
+
+// 01 Azure role assignment changes
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue in~ ("Microsoft.Authorization/roleAssignments/write","Microsoft.Authorization/roleAssignments/delete")
+| project TimeGenerated, Caller, OperationNameValue, ActivityStatusValue, SubscriptionId, ResourceGroup, _ResourceId, CorrelationId
+| order by TimeGenerated desc
+
+// 02 Custom role definition changes
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue in~ ("Microsoft.Authorization/roleDefinitions/write","Microsoft.Authorization/roleDefinitions/delete")
+| project TimeGenerated, Caller, OperationNameValue, ActivityStatusValue, _ResourceId, CorrelationId
+
+// 03 PIM-related Azure schedule requests (verify actual operation names in tenant)
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue startswith "Microsoft.Authorization/roleAssignmentScheduleRequests/"
+    or OperationNameValue startswith "Microsoft.Authorization/roleEligibilityScheduleRequests/"
+| summarize Records=count(), LastSeen=max(TimeGenerated) by OperationNameValue, ActivityStatusValue, Caller
+
+// 04 Entra role and group change inventory
+AuditLogs
+| where TimeGenerated > ago(7d)
+| where Category in~ ("RoleManagement","GroupManagement")
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Category, OperationName, Result
+| order by Records desc
+
+// 05 PIM-related directory audit events: discovery, not authoritative eligibility state
+AuditLogs
+| where TimeGenerated > ago(7d)
+| where LoggedByService has "PIM" or OperationName has "PIM" or OperationName has "activation"
+| project TimeGenerated, OperationName, Result, LoggedByService, CorrelationId
+| order by TimeGenerated desc
+
+// 06 Sentinel analytics rule changes
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue in~ ("Microsoft.SecurityInsights/alertRules/write","Microsoft.SecurityInsights/alertRules/delete")
+| project TimeGenerated, Caller, OperationNameValue, ActivityStatusValue, _ResourceId
+
+// 07 Sentinel automation rule changes
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue in~ ("Microsoft.SecurityInsights/automationRules/write","Microsoft.SecurityInsights/automationRules/delete")
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Caller, OperationNameValue, ActivityStatusValue
+
+// 08 Managed identity sign-in monitoring (requires separate diagnostic category)
+AADManagedIdentitySignInLogs
+| where TimeGenerated > ago(7d)
+| summarize Records=count(), FailedRecords=countif(isnotempty(ResultType) and ResultType!="0"), LastSeen=max(TimeGenerated) by ServicePrincipalId, ResourceDisplayName
+| order by FailedRecords desc
+
+// 09 Authorization failures in Azure Activity
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where ActivityStatusValue =~ "Failure" or ActivityStatusValue =~ "Failed"
+| where OperationNameValue startswith "Microsoft.Authorization/"
+| project TimeGenerated, Caller, OperationNameValue, ActivityStatusValue, CorrelationId
+
+// 10 Log query audit, if workspace audit diagnostics are configured
+LAQueryLogs
+| where TimeGenerated > ago(7d)
+| summarize QueryRecords=count(), LastSeen=max(TimeGenerated) by _ResourceId
+// Query audit contents can be sensitive. Do not publish raw queries or identity data.
+
+// 11 Authorization event volume by subscription
+AzureActivity
+| where TimeGenerated > ago(30d)
+| where OperationNameValue startswith "Microsoft.Authorization/"
+| summarize Records=count() by SubscriptionId, bin(TimeGenerated,1d)
+| order by TimeGenerated desc
+
+// A log record does not prove current effective permission. Reconcile with IAM, PIM and Defender role inventory.

@@ -1,0 +1,18 @@
+persona,principal,permission,scope,assignment_model,boundary
+L1 SOC analyst,Entra security group,Microsoft Sentinel Reader,Approved Sentinel resource group,Standing reviewed access,Read only for Sentinel investigation; review full built-in actions
+L2 incident responder,Entra security group,Microsoft Sentinel Responder,Approved Sentinel resource group,PIM eligible or approved active shift access,Incident response; review automation and other actions included in built-in role
+Detection engineer,Entra security group,Microsoft Sentinel Contributor,Approved Sentinel resource group,PIM eligible,Create or modify approved content; no role assignment administration
+Telemetry investigator,Entra security group,Custom Telemetry Reader,Specific approved Log Analytics workspace,Standing reviewed access,Heartbeat and AzureActivity only under legacy table permissions; test effective access
+DCR reviewer,Entra security group,Custom DCR Inspector,Approved DCR resources or dedicated resource group,Standing reviewed access,Configuration read only
+Playbook operator,Entra security group,Microsoft Sentinel Playbook Operator,Approved playbook resource group,Eligible or approved active,Execute approved playbooks with applicable Sentinel permissions
+Playbook engineer,Entra security group,Logic App Contributor for Consumption,Approved playbook resource group,PIM eligible,Workflow management; connector permissions separate
+Standard workflow engineer,Entra security group,Appropriate Logic Apps Standard role,Approved Standard workflow resources,PIM eligible,Review Standard specific role requirements
+Workbook editor,Entra security group,Workbook Contributor,Approved workbook resources,PIM eligible,Workbook changes; workspace data access separate
+Access administrator,Entra security group,Role Based Access Control Administrator,Approved resource scope,PIM eligible,Role assignment changes subject to conditions and approval
+Defender analyst,Entra security group,Custom Defender unified RBAC role,Approved activated workload and data sources,Approved active or PIM for Groups,Security operations read; no unnecessary response
+Ingestion worker,Managed identity,Monitoring Metrics Publisher,One approved DCR,Active service identity,Ingestion; no workspace reader grant
+Checkpoint worker,Managed identity,Storage Blob Data Contributor,Dedicated container,Active service identity,Only necessary checkpoint storage
+Read-only enrichment,Managed identity,Approved Sentinel Reader or scoped custom permissions,Approved Sentinel scope,Active service identity,Only required reads
+Incident update workflow,Managed identity,Microsoft Sentinel Responder if required,Approved Sentinel scope,Active service identity,Incident update actions; review actual connector requirements
+Sentinel automation service,Microsoft Sentinel service principal,Microsoft Sentinel Automation Contributor,Approved playbook resource group,Active service authorization,Run playbooks from automation rules
+Access reviewer,Named governance group,Approved audit read roles,Approved audit sources,Standing reviewed access,Read evidence; no role assignment or response writes

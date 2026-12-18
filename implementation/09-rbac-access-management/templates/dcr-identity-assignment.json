@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "dcrName": {
+      "type": "string"
+    },
+    "managedIdentityObjectId": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "enableAssignment": {
+      "type": "bool",
+      "defaultValue": false
+    }
+  },
+  "variables": {
+    "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')]"
+  },
+  "resources": [
+    {
+      "condition": "[parameters('enableAssignment')]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[format('Microsoft.Insights/dataCollectionRules/{0}', parameters('dcrName'))]",
+      "name": "[guid(resourceId('Microsoft.Insights/dataCollectionRules', parameters('dcrName')), parameters('managedIdentityObjectId'), variables('roleDefinitionId'))]",
+      "properties": {
+        "roleDefinitionId": "[variables('roleDefinitionId')]",
+        "principalId": "[parameters('managedIdentityObjectId')]",
+        "principalType": "ServicePrincipal"
+      }
+    }
+  ]
+}

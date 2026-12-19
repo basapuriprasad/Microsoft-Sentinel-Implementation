@@ -1,0 +1,107 @@
+// Run each section separately in an approved workspace; confirm table availability and query rights.
+// Absence is not evidence of success. Use positive controls. Usage is not an invoice.
+
+// 01 Connector health inventory
+SentinelHealth
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by SentinelResourceKind, OperationName, Status
+
+// 02 Latest connector data-fetch state
+SentinelHealth
+| where TimeGenerated > ago(24h) and OperationName =~ "Data fetch status change"
+| where isnotempty(SentinelResourceId)
+| summarize arg_max(TimeGenerated, *) by SentinelResourceId
+| project TimeGenerated, SentinelResourceName, SentinelResourceKind, Status, Reason
+
+// 03 Azure subscription coverage
+AzureActivity
+| where TimeGenerated > ago(24h)
+| summarize LastEvent=max(TimeGenerated), Records=count() by SubscriptionId, CategoryValue
+
+// 04 Diagnostic-setting and DCR changes
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue in~ ("Microsoft.Insights/diagnosticSettings/write","Microsoft.Insights/diagnosticSettings/delete","Microsoft.Insights/dataCollectionRules/write","Microsoft.Insights/dataCollectionRuleAssociations/write","Microsoft.Insights/dataCollectionRuleAssociations/delete")
+| project TimeGenerated, Caller, OperationNameValue, ActivityStatusValue, CorrelationId, _ResourceId
+
+// 05 Agent heartbeat
+Heartbeat
+| where TimeGenerated > ago(24h)
+| summarize LastHeartbeat=max(TimeGenerated), Records=count() by Computer, _ResourceId
+| extend MinutesSilent=datetime_diff("minute",now(),LastHeartbeat)
+| order by MinutesSilent desc
+
+// 06 Windows event delivery
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| summarize LastEvent=max(TimeGenerated), Records=count() by Computer, EventID
+
+// 07 Linux facility coverage
+Syslog
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastEvent=max(TimeGenerated) by Computer, Facility, SeverityLevel
+
+// 08 DCR processing errors
+DCRLogErrors
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastError=max(TimeGenerated) by _ResourceId, InputStreamId, OperationName
+
+// 09 Palo Alto CEF source coverage
+CommonSecurityLog
+| where TimeGenerated > ago(24h) and DeviceVendor has "Palo Alto" and DeviceProduct !~ "PAN-OS-Lab"
+| summarize LastEvent=max(TimeGenerated), Records=count() by DeviceName, DeviceProduct
+| order by LastEvent asc
+
+// 10 Expected firewall inventory (replace fictional aliases)
+let Expected=datatable(DeviceKey:string)["fw01.example.invalid","fw02.example.invalid","fw03.example.invalid","fw04.example.invalid"];
+Expected
+| join kind=leftouter (CommonSecurityLog | where TimeGenerated > ago(24h) and DeviceVendor has "Palo Alto" | summarize LastEvent=max(TimeGenerated), Records=count() by DeviceKey=tolower(DeviceName)) on DeviceKey
+| extend State=case(isnull(LastEvent),"No records in window",LastEvent<ago(30m),"Review freshness","Recent")
+| project DeviceKey, LastEvent, Records, State
+
+// 11 Possible CEF in ordinary Syslog
+Syslog
+| where TimeGenerated > ago(24h) and SyslogMessage contains "CEF:"
+| summarize Records=count(), LastEvent=max(TimeGenerated) by Computer, Facility
+
+// 12 AWS account/region coverage
+AWSCloudTrail
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastEvent=max(TimeGenerated) by RecipientAccountId, AWSRegion
+
+// 13 AWS duplicate candidates
+AWSCloudTrail
+| where TimeGenerated > ago(24h) and isnotempty(AwsEventId)
+| summarize Copies=count() by RecipientAccountId, AwsEventId
+| where Copies>1
+
+// 14 Custom API duplicate candidates (Project 07 table)
+ExampleSecurityAPI_CL
+| where TimeGenerated > ago(24h)
+| summarize Copies=count(), LastIngested=max(ingestion_time()) by SourceSystem, EventId
+| where Copies>1
+
+// 15 Windows ingestion delay and clock skew
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| extend DelaySeconds=datetime_diff("second",ingestion_time(),TimeGenerated)
+| summarize Records=count(), Negative=countif(DelaySeconds<0), P95=percentile(DelaySeconds,95) by Computer
+
+// 16 Azure RBAC changes
+AzureActivity
+| where TimeGenerated > ago(7d)
+| where OperationNameValue in~ ("Microsoft.Authorization/roleAssignments/write","Microsoft.Authorization/roleAssignments/delete","Microsoft.Authorization/roleDefinitions/write")
+| project TimeGenerated, Caller, OperationNameValue, ActivityStatusValue, _ResourceId, CorrelationId
+
+// 17 Entra role and group audit
+AuditLogs
+| where TimeGenerated > ago(7d)
+| where Category in~ ("RoleManagement","GroupManagement")
+| summarize Records=count(), LastSeen=max(TimeGenerated) by Category, OperationName, Result
+
+// 18 Full UTC days billable volume
+Usage
+| where TimeGenerated >= startofday(ago(7d)) and TimeGenerated < startofday(now())
+| where IsBillable == true
+| summarize GB=sum(Quantity)/1000.0 by DataType, bin(TimeGenerated,1d)
+| order by TimeGenerated desc

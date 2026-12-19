@@ -1,0 +1,17 @@
+scenario_id,symptom,runbook,initial_check,primary_owner
+S01,AzureActivity absent for one subscription,Native connectors,Compare source Activity Log and diagnostic export destination,Azure subscription owner
+S02,Entra sign-in logs missing,Native connectors,Check tenant category licensing and approved destination,Identity team
+S03,Defender incidents not synchronized,Native connectors,Check incident connector and workspace onboarding,Defender owner
+S04,AMA extension healthy but no events,AMA DCR,Compare source event and selected DCR streams/filters,Platform team
+S05,Arc machine heartbeat absent,AMA DCR,Check Arc connectivity and extension state,Hybrid platform team
+S06,Two of four Palo Alto devices silent,Palo Alto CEF,Compare per-device source routing and collector evidence,Network team
+S07,CEF appears in Syslog,Palo Alto CEF,Verify custom format and CEF DCR stream overlap,SIEM engineer
+S08,S3 objects present but no SQS notifications,AWS S3 SQS,Check notification filters and queue policy,AWS owner
+S09,AWS SQS backlog increases,AWS S3 SQS,Check queue age and connector authorization,AWS and SIEM teams
+S10,REST API returns 403,REST ingestion,Check source vs destination identity and role scope,API or Azure owner
+S11,REST upload accepted but table empty,REST ingestion,Verify output stream transform and time range,SIEM engineer
+S12,Checkpoint ETag conflict,REST ingestion,Stop concurrent writers and reconcile cursor,Application team
+S13,User cannot access Sentinel workbook,RBAC,Check workbook and underlying query rights separately,Access administrator
+S14,PIM eligible user cannot modify rule,RBAC,Check active scope and current Defender permission model,Identity team
+S15,Automation rule cannot invoke playbook,Detection automation,Check service execution grant and run history,SOAR engineer
+S16,Ingestion cost unexpectedly increases,Detection cost,Compare full-day volumes and actual billing meters,FinOps and SIEM teams

@@ -21,6 +21,7 @@ Enterprise SIEM architecture, security telemetry onboarding, infrastructure depl
 | [11 — Terraform-Based Sentinel Deployment](implementation/11-terraform-sentinel-deployment/README.md) | Modular AzureRM infrastructure, DCRs, diagnostics, RBAC, detections, remote state and CI/CD |
 | [12 — Workbooks and Watchlists](implementation/12-workbooks-watchlists/README.md) | Five dashboards, KQL panels, reference CSVs, ARM deployment and governance |
 | [13 — Log Ingestion Health Monitoring](implementation/13-log-ingestion-health-monitoring/README.md) | Connector and source health, latency, DCR errors, volume anomaly detection and notifications |
+| [14 — Troubleshooting and Operational Runbooks](implementation/14-troubleshooting-operational-runbooks/README.md) | Source-specific fault isolation, read-only diagnostics, escalation, evidence and RCA |
 
 ## Engineering approach
 

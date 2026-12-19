@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspaceName": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string"
+    },
+    "existingActionGroupId": {
+      "type": "string",
+      "metadata": {
+        "description": "Approved existing Azure Monitor action group ARM ID; configure email receiver independently."
+      }
+    },
+    "alertName": {
+      "type": "string",
+      "defaultValue": "portfolio-connector-health-notify"
+    },
+    "enableNotification": {
+      "type": "bool",
+      "defaultValue": false
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2023-12-01",
+      "name": "[parameters('alertName')]",
+      "location": "[parameters('location')]",
+      "kind": "LogAlert",
+      "properties": {
+        "displayName": "Sentinel connector health notification",
+        "description": "Notify approved action group when latest observed connector state is failed.",
+        "enabled": "[parameters('enableNotification')]",
+        "scopes": [
+          "[resourceId('Microsoft.OperationalInsights/workspaces',parameters('workspaceName'))]"
+        ],
+        "evaluationFrequency": "PT15M",
+        "windowSize": "PT2H",
+        "severity": 2,
+        "autoMitigate": true,
+        "skipQueryValidation": false,
+        "criteria": {
+          "allOf": [
+            {
+              "query": "SentinelHealth\n| where TimeGenerated > ago(2h)\n| where OperationName =~ 'Data fetch status change'\n| where isnotempty(SentinelResourceId)\n| summarize arg_max(TimeGenerated, *) by SentinelResourceId\n| where Status in~ ('Failure','Partial Success')\n| project TimeGenerated, SentinelResourceId, SentinelResourceName, SentinelResourceKind, Status, Reason",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": {
+                "numberOfEvaluationPeriods": 1,
+                "minFailingPeriodsToAlert": 1
+              }
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": [
+            "[parameters('existingActionGroupId')]"
+          ]
+        }
+      }
+    }
+  ]
+}

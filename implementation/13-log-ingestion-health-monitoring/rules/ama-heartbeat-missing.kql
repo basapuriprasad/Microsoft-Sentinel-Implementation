@@ -1,0 +1,17 @@
+let Expected = _GetWatchlist('health-expected-sources')
+| where SourceType =~ 'AMA' and Enabled =~ 'true'
+| extend Key=tolower(tostring(SearchKey)), SilenceMinutes=toint(MaxSilenceMinutes)
+| where isnotempty(Key) and SilenceMinutes between (10 .. 1440)
+| summarize Entries=count(), SilenceMinutes=take_any(SilenceMinutes), Owner=take_any(tostring(Owner)) by Key
+| where Entries == 1;
+Expected
+| join kind=leftouter (
+    Heartbeat
+    | where TimeGenerated > ago(2d)
+    
+    | where isnotempty(_ResourceId)
+    | summarize LastSeen=max(TimeGenerated) by Key=tolower(tostring(_ResourceId))
+) on Key
+| extend MinutesSilent=datetime_diff('minute', now(), LastSeen)
+| where isnull(LastSeen) or MinutesSilent >= SilenceMinutes
+| project SourceKey=Key, Owner, LastSeen, MinutesSilent, SilenceMinutes

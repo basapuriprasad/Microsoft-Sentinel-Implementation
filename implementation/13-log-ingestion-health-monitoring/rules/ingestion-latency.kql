@@ -1,0 +1,8 @@
+SecurityEvent
+| where TimeGenerated > ago(1d)
+| extend Ingested=ingestion_time()
+| where Ingested between (ago(30m) .. now())
+| extend DelaySeconds=datetime_diff('second', Ingested, TimeGenerated)
+| where DelaySeconds >= 0 and isnotempty(Computer)
+| summarize Records=count(), P95DelaySeconds=percentile(DelaySeconds,95), LastIngested=max(Ingested) by Computer
+| where Records >= 20 and P95DelaySeconds > 600

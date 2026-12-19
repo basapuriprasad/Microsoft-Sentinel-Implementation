@@ -1,0 +1,17 @@
+let End=bin(now()-30m,1h);
+let Start=End-1h;
+let Volume=materialize(
+    CommonSecurityLog
+    | where TimeGenerated > ago(9d)
+    | extend Ingested=ingestion_time()
+    | where Ingested >= Start-7d and Ingested < End
+    | where datetime_part('hour',Ingested)==datetime_part('hour',Start)
+    | summarize Records=count() by Bucket=bin(Ingested,1h)
+);
+let Samples=toscalar(Volume | where Bucket < Start | count);
+let Baseline=toscalar(Volume | where Bucket < Start | summarize percentile(Records,50));
+let Current=toscalar(Volume | where Bucket == Start | summarize sum(Records));
+print WindowStart=Start, HistoricalSamples=Samples, BaselineRecords=Baseline, CurrentRecords=Current
+| where HistoricalSamples >= 5 and BaselineRecords >= 100
+| where CurrentRecords < BaselineRecords*0.5 or CurrentRecords > BaselineRecords*2.0
+| extend Ratio=round(todouble(CurrentRecords)/BaselineRecords,2), Direction=iff(CurrentRecords < BaselineRecords,'Drop','Spike')

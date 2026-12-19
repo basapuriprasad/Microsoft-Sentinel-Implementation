@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspaceName": {
+      "type": "string"
+    },
+    "createSyntheticInventory": {
+      "type": "bool",
+      "defaultValue": false
+    }
+  },
+  "resources": [
+    {
+      "condition": "[parameters('createSyntheticInventory')]",
+      "type": "Microsoft.OperationalInsights/workspaces/providers/watchlists",
+      "apiVersion": "2023-02-01",
+      "name": "[concat(parameters('workspaceName'),'/Microsoft.SecurityInsights/health-expected-sources')]",
+      "properties": {
+        "displayName": "Health expected sources",
+        "description": "Disabled synthetic inventory; replace with approved active sources.",
+        "provider": "Portfolio",
+        "source": "Local file",
+        "sourceType": "LocalFile",
+        "itemsSearchKey": "SourceKey",
+        "contentType": "text/csv",
+        "rawContent": "SourceKey,SourceType,Enabled,MaxSilenceMinutes,Owner\n/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.Compute/virtualMachines/win01,AMA,false,15,PlatformTeam\nfw01.example.invalid,CEF,false,30,NetworkTeam\nfw02.example.invalid,CEF,false,30,NetworkTeam\n111111111111,AWS,false,120,CloudTeam\n"
+      }
+    }
+  ]
+}

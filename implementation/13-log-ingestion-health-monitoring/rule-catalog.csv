@@ -1,0 +1,8 @@
+rule_key,display_name,severity,frequency,lookback,default_enabled
+connector-failure,Connector health failure,Medium,PT15M,PT2H,false
+ama-heartbeat-missing,Expected AMA heartbeat missing,Medium,PT15M,P2D,false
+palo-alto-silent,Expected Palo Alto CEF source silent,Medium,PT15M,P2D,false
+aws-cloudtrail-silent,Expected AWS CloudTrail account silent,Medium,PT1H,P2D,false
+ingestion-latency,Windows security event ingestion delay,Medium,PT15M,P1D,false
+dcr-errors,DCR ingestion or transformation errors,Medium,PT15M,PT30M,false
+cef-volume-anomaly,CEF hourly ingestion volume deviation,Medium,PT1H,P9D,false

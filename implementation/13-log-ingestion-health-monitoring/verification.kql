@@ -1,0 +1,56 @@
+// Run independently in the monitored workspace. No rows can mean missing telemetry.
+// 01 Connector health inventory
+SentinelHealth
+| where TimeGenerated > ago(24h)
+| summarize LastSeen=max(TimeGenerated), Records=count() by SentinelResourceKind, OperationName, Status
+
+// 02 Inventory duplicate or invalid keys
+_GetWatchlist('health-expected-sources')
+| extend Key=tolower(tostring(SearchKey)), Threshold=toint(MaxSilenceMinutes)
+| summarize Rows=count(), Invalid=countif(isempty(Key) or SourceType !in~ ('AMA','CEF','AWS') or Enabled !in~ ('true','false') or isnull(Threshold) or Threshold>1440 or (SourceType =~ 'AMA' and Threshold<10) or (SourceType =~ 'CEF' and Threshold<15) or (SourceType =~ 'AWS' and Threshold<60)) by Key
+| where Rows>1 or Invalid>0
+
+// 03 Heartbeat by resource
+Heartbeat
+| where TimeGenerated > ago(24h)
+| summarize LastSeen=max(TimeGenerated), Records=count() by Computer, _ResourceId
+
+// 04 Security event delivery, independent of heartbeat
+SecurityEvent
+| where TimeGenerated > ago(24h)
+| summarize LastEvent=max(TimeGenerated), LastIngested=max(ingestion_time()), Records=count() by Computer, _ResourceId
+
+// 05 DCR errors (restricted details; do not publish real messages)
+DCRLogErrors
+| where TimeGenerated > ago(24h)
+| project TimeGenerated, _ResourceId, InputStreamId, OperationName, ClientRequestId, CorrelationId, Message
+| order by TimeGenerated desc
+| take 100
+
+// 06 Ingestion delay distribution and negative clock differences
+SecurityEvent
+| where TimeGenerated > ago(1d)
+| extend Delay=datetime_diff('second',ingestion_time(),TimeGenerated)
+| summarize Records=count(), Negative=countif(Delay<0), P50=percentile(Delay,50), P95=percentile(Delay,95) by Computer
+
+// 07 Daily ingestion volume by table (decimal GB)
+Usage
+| where TimeGenerated >= startofday(ago(7d)) and TimeGenerated < startofday(now())
+| where IsBillable == true
+| summarize GB=sum(Quantity)/1000.0 by DataType, bin(TimeGenerated,1d)
+
+// 08 Health analytics rule activity where supported
+SentinelHealth
+| where TimeGenerated > ago(24h)
+| summarize Records=count(), LastSeen=max(TimeGenerated) by SentinelResourceKind, OperationName, Status
+
+// 09 Source device freshness
+CommonSecurityLog
+| where TimeGenerated > ago(24h)
+| where DeviceVendor has 'Palo Alto'
+| summarize LastEvent=max(TimeGenerated), Records=count() by DeviceName
+
+// 10 AWS account freshness
+AWSCloudTrail
+| where TimeGenerated > ago(24h)
+| summarize LastEvent=max(TimeGenerated), Records=count() by RecipientAccountId

@@ -1,0 +1,4 @@
+DCRLogErrors
+| where TimeGenerated > ago(30m)
+| summarize ErrorRecords=count(), LastError=max(TimeGenerated) by _ResourceId, InputStreamId, OperationName
+| where ErrorRecords > 0

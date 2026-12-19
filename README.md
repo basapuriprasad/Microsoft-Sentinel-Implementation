@@ -20,6 +20,7 @@ Enterprise SIEM architecture, security telemetry onboarding, infrastructure depl
 | [10 — Data Retention and Cost Optimization](implementation/10-retention-cost-optimization/README.md) | Table plans, Sentinel data lake, retention, commitment tiers, cost modelling and monitoring |
 | [11 — Terraform-Based Sentinel Deployment](implementation/11-terraform-sentinel-deployment/README.md) | Modular AzureRM infrastructure, DCRs, diagnostics, RBAC, detections, remote state and CI/CD |
 | [12 — Workbooks and Watchlists](implementation/12-workbooks-watchlists/README.md) | Five dashboards, KQL panels, reference CSVs, ARM deployment and governance |
+| [13 — Log Ingestion Health Monitoring](implementation/13-log-ingestion-health-monitoring/README.md) | Connector and source health, latency, DCR errors, volume anomaly detection and notifications |
 
 ## Engineering approach
 

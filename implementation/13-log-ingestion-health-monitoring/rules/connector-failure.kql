@@ -1,0 +1,7 @@
+SentinelHealth
+| where TimeGenerated > ago(2h)
+| where OperationName =~ 'Data fetch status change'
+| where isnotempty(SentinelResourceId)
+| summarize arg_max(TimeGenerated, *) by SentinelResourceId
+| where Status in~ ('Failure','Partial Success')
+| project TimeGenerated, SentinelResourceId, SentinelResourceName, SentinelResourceKind, Status, Reason

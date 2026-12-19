@@ -1,0 +1,13 @@
+scenario,input,expected
+AMA recent,Heartbeat 5 minutes old threshold 15,No alert
+AMA stale,Heartbeat 20 minutes old threshold 15,Alert candidate
+AMA never seen,Enabled valid key absent from two-day records,Alert candidate unknown last seen
+Disabled source,Enabled false,No alert
+Duplicate key,Two active identical keys,Inventory validation failure and key omitted
+CEF volume normal,Median 200 current 180 five observed samples,No alert
+CEF volume drop,Median 200 current 50 five observed samples,Alert candidate
+CEF volume spike,Median 200 current 450 five observed samples,Alert candidate
+CEF insufficient history,Four observed historical samples,No anomaly evaluation
+Latency low sample,19 records p95 900 seconds,No alert
+Latency elevated,20 records p95 900 seconds,Alert candidate
+Connector failure then success,Latest observed status Success,No failure candidate

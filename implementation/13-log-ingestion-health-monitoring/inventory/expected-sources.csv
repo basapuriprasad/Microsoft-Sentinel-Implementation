@@ -1,0 +1,5 @@
+SourceKey,SourceType,Enabled,MaxSilenceMinutes,Owner
+/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-example/providers/Microsoft.Compute/virtualMachines/win01,AMA,false,15,PlatformTeam
+fw01.example.invalid,CEF,false,30,NetworkTeam
+fw02.example.invalid,CEF,false,30,NetworkTeam
+111111111111,AWS,false,120,CloudTeam

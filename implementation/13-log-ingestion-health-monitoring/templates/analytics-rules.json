@@ -1,0 +1,260 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workspaceName": {
+      "type": "string"
+    },
+    "enabledRuleKeys": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Explicit approved keys only; empty means every deployed rule disabled."
+      }
+    },
+    "deploymentLabel": {
+      "type": "string",
+      "defaultValue": "portfolio-health-v1"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/', guid(resourceId('Microsoft.OperationalInsights/workspaces',parameters('workspaceName')),parameters('deploymentLabel'),'connector-failure'))]",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Health | Connector health failure",
+        "description": "Latest observed connector health indicates failure; inspect connector-specific reason.",
+        "severity": "Medium",
+        "enabled": "[contains(parameters('enabledRuleKeys'),'connector-failure')]",
+        "query": "SentinelHealth\n| where TimeGenerated > ago(2h)\n| where OperationName =~ 'Data fetch status change'\n| where isnotempty(SentinelResourceId)\n| summarize arg_max(TimeGenerated, *) by SentinelResourceId\n| where Status in~ ('Failure','Partial Success')\n| project TimeGenerated, SentinelResourceId, SentinelResourceName, SentinelResourceKind, Status, Reason",
+        "queryFrequency": "PT15M",
+        "queryPeriod": "PT2H",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/', guid(resourceId('Microsoft.OperationalInsights/workspaces',parameters('workspaceName')),parameters('deploymentLabel'),'ama-heartbeat-missing'))]",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Health | Expected AMA heartbeat missing",
+        "description": "Expected active AMA resource has no recent heartbeat. Check source health and collection; inventory required.",
+        "severity": "Medium",
+        "enabled": "[contains(parameters('enabledRuleKeys'),'ama-heartbeat-missing')]",
+        "query": "let Expected = _GetWatchlist('health-expected-sources')\n| where SourceType =~ 'AMA' and Enabled =~ 'true'\n| extend Key=tolower(tostring(SearchKey)), SilenceMinutes=toint(MaxSilenceMinutes)\n| where isnotempty(Key) and SilenceMinutes between (10 .. 1440)\n| summarize Entries=count(), SilenceMinutes=take_any(SilenceMinutes), Owner=take_any(tostring(Owner)) by Key\n| where Entries == 1;\nExpected\n| join kind=leftouter (\n    Heartbeat\n    | where TimeGenerated > ago(2d)\n    \n    | where isnotempty(_ResourceId)\n    | summarize LastSeen=max(TimeGenerated) by Key=tolower(tostring(_ResourceId))\n) on Key\n| extend MinutesSilent=datetime_diff('minute', now(), LastSeen)\n| where isnull(LastSeen) or MinutesSilent >= SilenceMinutes\n| project SourceKey=Key, Owner, LastSeen, MinutesSilent, SilenceMinutes",
+        "queryFrequency": "PT15M",
+        "queryPeriod": "P2D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/', guid(resourceId('Microsoft.OperationalInsights/workspaces',parameters('workspaceName')),parameters('deploymentLabel'),'palo-alto-silent'))]",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Health | Expected Palo Alto CEF source silent",
+        "description": "Expected continuously reporting firewall is stale. Confirm activity and collector route.",
+        "severity": "Medium",
+        "enabled": "[contains(parameters('enabledRuleKeys'),'palo-alto-silent')]",
+        "query": "let Expected = _GetWatchlist('health-expected-sources')\n| where SourceType =~ 'CEF' and Enabled =~ 'true'\n| extend Key=tolower(tostring(SearchKey)), SilenceMinutes=toint(MaxSilenceMinutes)\n| where isnotempty(Key) and SilenceMinutes between (15 .. 1440)\n| summarize Entries=count(), SilenceMinutes=take_any(SilenceMinutes), Owner=take_any(tostring(Owner)) by Key\n| where Entries == 1;\nExpected\n| join kind=leftouter (\n    CommonSecurityLog\n    | where TimeGenerated > ago(2d)\n    | where DeviceVendor has 'Palo Alto' and DeviceProduct !~ 'PAN-OS-Lab'\n    | where isnotempty(DeviceName)\n    | summarize LastSeen=max(TimeGenerated) by Key=tolower(tostring(DeviceName))\n) on Key\n| extend MinutesSilent=datetime_diff('minute', now(), LastSeen)\n| where isnull(LastSeen) or MinutesSilent >= SilenceMinutes\n| project SourceKey=Key, Owner, LastSeen, MinutesSilent, SilenceMinutes",
+        "queryFrequency": "PT15M",
+        "queryPeriod": "P2D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/', guid(resourceId('Microsoft.OperationalInsights/workspaces',parameters('workspaceName')),parameters('deploymentLabel'),'aws-cloudtrail-silent'))]",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Health | Expected AWS CloudTrail account silent",
+        "description": "Expected continuously active AWS account has no recent CloudTrail event. Confirm source activity and delivery.",
+        "severity": "Medium",
+        "enabled": "[contains(parameters('enabledRuleKeys'),'aws-cloudtrail-silent')]",
+        "query": "let Expected = _GetWatchlist('health-expected-sources')\n| where SourceType =~ 'AWS' and Enabled =~ 'true'\n| extend Key=tolower(tostring(SearchKey)), SilenceMinutes=toint(MaxSilenceMinutes)\n| where isnotempty(Key) and SilenceMinutes between (60 .. 1440)\n| summarize Entries=count(), SilenceMinutes=take_any(SilenceMinutes), Owner=take_any(tostring(Owner)) by Key\n| where Entries == 1;\nExpected\n| join kind=leftouter (\n    AWSCloudTrail\n    | where TimeGenerated > ago(2d)\n    \n    | where isnotempty(RecipientAccountId)\n    | summarize LastSeen=max(TimeGenerated) by Key=tolower(tostring(RecipientAccountId))\n) on Key\n| extend MinutesSilent=datetime_diff('minute', now(), LastSeen)\n| where isnull(LastSeen) or MinutesSilent >= SilenceMinutes\n| project SourceKey=Key, Owner, LastSeen, MinutesSilent, SilenceMinutes",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P2D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/', guid(resourceId('Microsoft.OperationalInsights/workspaces',parameters('workspaceName')),parameters('deploymentLabel'),'ingestion-latency'))]",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Health | Windows security event ingestion delay",
+        "description": "Recent ingestions have elevated p95 event-to-ingest delay; inspect clock skew and backlog.",
+        "severity": "Medium",
+        "enabled": "[contains(parameters('enabledRuleKeys'),'ingestion-latency')]",
+        "query": "SecurityEvent\n| where TimeGenerated > ago(1d)\n| extend Ingested=ingestion_time()\n| where Ingested between (ago(30m) .. now())\n| extend DelaySeconds=datetime_diff('second', Ingested, TimeGenerated)\n| where DelaySeconds >= 0 and isnotempty(Computer)\n| summarize Records=count(), P95DelaySeconds=percentile(DelaySeconds,95), LastIngested=max(Ingested) by Computer\n| where Records >= 20 and P95DelaySeconds > 600",
+        "queryFrequency": "PT15M",
+        "queryPeriod": "P1D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/', guid(resourceId('Microsoft.OperationalInsights/workspaces',parameters('workspaceName')),parameters('deploymentLabel'),'dcr-errors'))]",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Health | DCR ingestion or transformation errors",
+        "description": "Observed DCR processing errors; inspect restricted diagnostic records for root cause.",
+        "severity": "Medium",
+        "enabled": "[contains(parameters('enabledRuleKeys'),'dcr-errors')]",
+        "query": "DCRLogErrors\n| where TimeGenerated > ago(30m)\n| summarize ErrorRecords=count(), LastError=max(TimeGenerated) by _ResourceId, InputStreamId, OperationName\n| where ErrorRecords > 0",
+        "queryFrequency": "PT15M",
+        "queryPeriod": "PT30M",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+      "apiVersion": "2024-03-01",
+      "name": "[concat(parameters('workspaceName'), '/Microsoft.SecurityInsights/', guid(resourceId('Microsoft.OperationalInsights/workspaces',parameters('workspaceName')),parameters('deploymentLabel'),'cef-volume-anomaly'))]",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Health | CEF hourly ingestion volume deviation",
+        "description": "Compare a completed UTC hour against observed same-hour history. Requires five historical samples and stable baseline.",
+        "severity": "Medium",
+        "enabled": "[contains(parameters('enabledRuleKeys'),'cef-volume-anomaly')]",
+        "query": "let End=bin(now()-30m,1h);\nlet Start=End-1h;\nlet Volume=materialize(\n    CommonSecurityLog\n    | where TimeGenerated > ago(9d)\n    | extend Ingested=ingestion_time()\n    | where Ingested >= Start-7d and Ingested < End\n    | where datetime_part('hour',Ingested)==datetime_part('hour',Start)\n    | summarize Records=count() by Bucket=bin(Ingested,1h)\n);\nlet Samples=toscalar(Volume | where Bucket < Start | count);\nlet Baseline=toscalar(Volume | where Bucket < Start | summarize percentile(Records,50));\nlet Current=toscalar(Volume | where Bucket == Start | summarize sum(Records));\nprint WindowStart=Start, HistoricalSamples=Samples, BaselineRecords=Baseline, CurrentRecords=Current\n| where HistoricalSamples >= 5 and BaselineRecords >= 100\n| where CurrentRecords < BaselineRecords*0.5 or CurrentRecords > BaselineRecords*2.0\n| extend Ratio=round(todouble(CurrentRecords)/BaselineRecords,2), Direction=iff(CurrentRecords < BaselineRecords,'Drop','Spike')",
+        "queryFrequency": "PT1H",
+        "queryPeriod": "P9D",
+        "triggerOperator": "GreaterThan",
+        "triggerThreshold": 0,
+        "suppressionEnabled": false,
+        "suppressionDuration": "PT5H",
+        "incidentConfiguration": {
+          "createIncident": true,
+          "groupingConfiguration": {
+            "enabled": false,
+            "reopenClosedIncident": false,
+            "lookbackDuration": "PT5H",
+            "matchingMethod": "AllEntities",
+            "groupByEntities": [],
+            "groupByAlertDetails": [],
+            "groupByCustomDetails": []
+          }
+        },
+        "eventGroupingSettings": {
+          "aggregationKind": "SingleAlert"
+        }
+      }
+    }
+  ]
+}

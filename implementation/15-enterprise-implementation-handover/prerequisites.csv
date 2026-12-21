@@ -1,0 +1,16 @@
+id,category,prerequisite,owner,evidence_reference,status
+P01,Governance,Signed scope and source owner inventory,Sponsor,,Open
+P02,Azure,"Active subscription, approved resource group and region",Azure owner,,Open
+P03,Licensing,"Sentinel billing, Entra/XDR entitlements and connector availability",Platform owner,,Open
+P04,Access,Approved least-privilege deployment and support identities; PIM where applicable,IAM owner,,Open
+P05,Networking,"Required outbound endpoints, DNS, proxy/private-link design and restricted CEF routes",Network owner,,Open
+P06,Hybrid,"Supported OS, Azure Arc for non-Azure hosts and approved AMA rollout",Server owner,,Open
+P07,Firewall,"PAN-OS profiles, source identities, CEF formats and forwarder capacity",Network owner,,Open
+P08,AWS,"Approved trail delivery, S3/SQS policies and documented OIDC trust",AWS owner,,Open
+P09,API,"Read-only source credential, cursor contract and replay policy",Application owner,,Open
+P10,Data,"Approved table schema, classification and retention",Compliance owner,,Open
+P11,FinOps,"Regional rates, baseline, budget and alerts",FinOps,,Open
+P12,IaC,"Reviewed state storage, identities, provider registration and change workflow",DevOps owner,,Open
+P13,Operations,"Action groups, ticket routing, on-call and independent outage monitoring",SOC lead,,Open
+P14,Testing,"Isolated test environment, synthetic fixtures, approved change window",QA lead,,Open
+P15,Recovery,"Source retention, backup/rollback plan and evidence protection",Change manager,,Open

@@ -22,6 +22,7 @@ Enterprise SIEM architecture, security telemetry onboarding, infrastructure depl
 | [12 — Workbooks and Watchlists](implementation/12-workbooks-watchlists/README.md) | Five dashboards, KQL panels, reference CSVs, ARM deployment and governance |
 | [13 — Log Ingestion Health Monitoring](implementation/13-log-ingestion-health-monitoring/README.md) | Connector and source health, latency, DCR errors, volume anomaly detection and notifications |
 | [14 — Troubleshooting and Operational Runbooks](implementation/14-troubleshooting-operational-runbooks/README.md) | Source-specific fault isolation, read-only diagnostics, escalation, evidence and RCA |
+| [15 — Enterprise Implementation Checklist and Handover](implementation/15-enterprise-implementation-handover/README.md) | Requirements, HLD/LLD, implementation milestones, RACI, UAT, release gates and operational acceptance |
 
 ## Engineering approach
 

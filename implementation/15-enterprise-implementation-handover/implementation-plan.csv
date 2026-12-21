@@ -1,0 +1,13 @@
+milestone,work_package,dependencies,owner_role,deliverable,exit_gate,planned_start,planned_finish,status
+M01,Discovery and inventory,None,Sponsor,Requirements baseline,Scope and owners approved,,,Not Started
+M02,"HLD, LLD, prerequisites",M01,SIEM lead,Design package and prerequisite register,Design approved; blockers resolved,,,Not Started
+M03,"Foundation, access and cost controls",M02,Azure/DevOps owner,"Workspace, onboarding, RBAC and budget review",Foundation UAT and access pass,,,Not Started
+M04,Representative pilot,M03,SIEM/source owners,Pilot of each approved source class,Positive control and data quality per class,,,Not Started
+M05,"Azure, identity and XDR rollout",M04,Azure/identity owners,Approved subscription and tenant export,All approved subscriptions/categories reconciled,,,Not Started
+M06,Hybrid server waves,M04,Server owner,AMA/Arc wave inventory,Every host mapped; exceptions approved,,,Not Started
+M07,Network and AWS rollout,M04,Network/AWS owners,CEF and CloudTrail coverage,All four devices and two accounts reconciled,,,Not Started
+M08,REST and transformations,M04,Application owner,Approved API and DCR paths,Replay and retained/excluded fixtures verified,,,Not Started
+M09,"Detection, SOAR and dashboards",M05 M06 M07 M08,SOC/detection owners,"Approved rules, playbooks, workbooks",Controlled tests and permission checks,,,Not Started
+M10,"Health, UAT and readiness",M09,QA/SIEM lead,Evidence and defect register,Go/no-go gate,,,Not Started
+M11,Production release and hypercare,M10,Change manager,Approved cutover and monitoring,Recovery and stability criteria met,,,Not Started
+M12,Handover and closure,M11,SOC lead/sponsor,Operational acceptance and closure,Signed acceptance and open actions assigned,,,Not Started

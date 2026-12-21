@@ -1,0 +1,21 @@
+test_id,requirement_id,test_name,procedure,expected_result,reviewer_role,actual_result,evidence_reference,status
+U01,R01,Design review,Compare signed scope and source inventory against HLD,All scope counts and exclusions reconciled; owners approve,Design reviewer,,,Not Run
+U02,R02,Workspace readiness,Inspect workspace region/plan and actual Defender onboarding,Approved workspace accessible; correct scope and licenses,Platform owner,,,Not Run
+U03,R03,Access positive and negative,Pilot reader/responder and workload identity; controlled authorized/denied actions,Only expected effective access; PIM expiry verified,IAM reviewer,,,Not Run
+U04,R04,Subscription activity,For each approved subscription compare authorized source event correlation ID,Expected event in AzureActivity; all 15 subscriptions reconciled,Azure owner,,,Not Run
+U05,R05,Identity and XDR,Authorized test sign-in/audit and supported test incident,"Correct tenant, configured table or incident view, no overlapping route",Identity/XDR owners,,,Not Run
+U06,R06,Agent inventory,Compare approved 500 hosts against actual Arc/AMA status and associations,Every in-scope host mapped or explicitly accepted exception,Server owner,,,Not Run
+U07,R07,Windows event,Generate or identify harmless approved security event on each in-scope host,SecurityEvent contains matching source and selected ID,Windows owner,,,Not Run
+U08,R08,Linux event,Generate approved Syslog marker for intended facilities on each in-scope host,"Syslog contains correct source, facility and severity",Linux owner,,,Not Run
+U09,R09,Firewall delivery,Verify known native event from each device; rehearse approved isolated failover,All four device IDs in CommonSecurityLog; recovery and gap documented,Network owner,,,Not Run
+U10,R10,AWS delivery,Known read-only API event from each account; inspect trail and queue metrics,Matching AWSCloudTrail account/event; expected regions and backlog reviewed,AWS owner,,,Not Run
+U11,R11,API ingestion,Synthetic multi-page feed; inject transient and checkpoint failures in test,Known event IDs accepted; cursor only advances on acceptance; duplicates reconciled,Application owner,,,Not Run
+U12,R12,Transformation,Send retained and excluded synthetic examples; inspect destination schema,Expected critical events present; approved fields absent; no unintended loss,Data owner,,,Not Run
+U13,R13,Retention and cost,"Compare actual table settings, usage, billing meters and detection dependencies",Approved retention/placement; measured forecast and variance reviewed,FinOps/compliance,,,Not Run
+U14,R14,Analytics,Run KQL then authorized controlled trigger and incident review,"Expected alerts/incidents, entities and rule status; documented false positives",Detection owner,,,Not Run
+U15,R15,Automation,Run approved notification/enrichment pilot; test denial of unapproved response,Correct delivery and audit; no unapproved containment,SOAR owner,,,Not Run
+U16,R16,Workbooks and watchlists,Compare panel output with KQL and test approved reference keys,Correct results and authorized viewers; no sample inventory treated as real,SOC lead,,,Not Run
+U17,R17,Health alerting,Simulate missing source in isolation; test notification and recovery,Expected alert and delivery; independent outage route tested,SIEM owner,,,Not Run
+U18,R18,Rollback,Rehearse isolated configuration rollback and source replay assessment,Owned change reverted; logs and unrelated resources preserved,Change manager,,,Not Run
+U19,R19,IaC review,"Review init/validate/plan, backend separation and protected pipeline",Approved plan and state controls; no unplanned destructive change,DevOps owner,,,Not Run
+U20,R20,Handover,"Walk through runbooks, on-call route and independent evidence review",Named operational owners accept scope and residual risks,SOC lead,,,Not Run

@@ -1,0 +1,11 @@
+risk_id,risk,impact,preventive_control,owner,status,review_date
+K01,Missing source telemetry,Detection blind spot,Per-source inventory and positive control,SIEM lead,Open,
+K02,Duplicate export,Unnecessary ingestion and duplicate alerts,Inspect existing connectors/DCRs,Source owner,Open,
+K03,Overprivileged identity,Unauthorized read/write,Least privilege and negative tests,IAM,Open,
+K04,Forwarder failure,CEF gap,Capacity and approved failover test,Network owner,Open,
+K05,AWS notification backlog,Delayed cloud audit,Queue age monitoring and scoped trust,AWS owner,Open,
+K06,Expired API cursor,Potential irrecoverable gap,Retention and replay contract,Application owner,Open,
+K07,Unsafe transform or retention,Loss of required evidence,Data owner approval and fixture tests,Compliance,Open,
+K08,Unexpected costs,Budget variance,Daily usage and invoice reconciliation,FinOps,Open,
+K09,Unapproved automation,Business disruption,Dry-run and approval gates,SOC lead,Open,
+K10,Workspace outage,Loss of local monitoring,Independent source and service monitoring,Platform owner,Open,

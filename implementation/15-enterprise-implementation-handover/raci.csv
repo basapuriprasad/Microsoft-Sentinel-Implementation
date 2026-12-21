@@ -1,0 +1,12 @@
+activity,Sponsor,SIEM Lead,Azure DevOps,Source Owner,IAM,SOC Lead,QA,FinOps Compliance,Change Manager
+Scope baseline,A,R,C,C,C,C,I,C,I
+HLD and LLD,I,A/R,R,C,C,C,C,C,I
+Foundation and IaC,I,C,A/R,I,C,I,C,C,I
+Source onboarding,I,R,C,A/R,C,C,C,I,I
+Access approval,I,C,C,C,A/R,C,C,I,I
+Retention and budget,I,R,C,C,I,C,I,A/R,I
+Detection and response,I,R,C,C,C,A/R,C,I,I
+UAT evidence,I,R,C,R,C,C,A/R,C,I
+Production change,I,R,R,R,C,C,C,C,A
+Operational acceptance,I,R,C,C,C,A,C,C,I
+Project closure,A,R,I,I,I,C,C,C,I

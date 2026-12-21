@@ -1,0 +1,21 @@
+requirement_id,requirement,acceptance_intent,owner_role,uat_id,status
+R01,Approved scope and architecture,One Entra tenant; 15 Azure subscriptions; two AWS accounts; 500 hybrid servers; four Palo Alto firewalls,Sponsor,U01,Proposed
+R02,Workspace and Defender portal,"Approved region, billing, workspace and supported Defender onboarding",Platform owner,U02,Proposed
+R03,Least privilege,"Group-based roles, PIM, runtime identities, denied out-of-scope access",IAM owner,U03,Proposed
+R04,Azure Activity,All 15 approved subscriptions export expected categories without overlapping destinations,Azure owner,U04,Proposed
+R05,Identity and XDR,Approved Entra categories and supported Defender incident/event integration,Identity and XDR owners,U05,Proposed
+R06,Hybrid server onboarding,All 500 approved server inventory entries reconciled; AMA and Arc where applicable,Server owner,U06,Proposed
+R07,Windows event coverage,Approved security event IDs and per-host positive control,Windows owner,U07,Proposed
+R08,Linux event coverage,Approved Syslog facilities/severities and per-host positive control,Linux owner,U08,Proposed
+R09,Palo Alto CEF,Four device identities; required log classes; approved forwarding path and failure recovery,Network owner,U09,Proposed
+R10,AWS CloudTrail,"Two approved accounts, correct trail scope, S3/SQS and OIDC",AWS owner,U10,Proposed
+R11,Custom API,"Replayable cursor, secure authentication, checkpoint and event verification",Application owner,U11,Proposed
+R12,Data minimization,Approved transformation retains critical events and removes approved sensitive fields,Data owner,U12,Proposed
+R13,Retention and cost,"Per-table approved retention, actual billing review and rule dependency check",FinOps and compliance,U13,Proposed
+R14,Detection content,"Approved analytics rules, entity mapping, incident creation and tuning",Detection owner,U14,Proposed
+R15,SOAR,Approved notification and incident enrichment; separate high-impact response approvals,SOAR owner,U15,Proposed
+R16,Workbooks and watchlists,"Approved dashboards, inventory and access scopes",SOC lead,U16,Proposed
+R17,Ingestion health,"Expected-source monitoring, latency, errors, alerting and independent outage route",SIEM owner,U17,Proposed
+R18,Recovery and rollback,"Rehearsed scoped rollback, replay feasibility and audit preservation",Change manager,U18,Proposed
+R19,Infrastructure as code,"Approved plan, protected state, environment separation and drift process",DevOps owner,U19,Proposed
+R20,Operational handover,"Runbooks, training, ownership and open risks accepted by operations",SOC lead,U20,Proposed

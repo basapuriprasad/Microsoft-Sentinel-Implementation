@@ -68,3 +68,7 @@ Use the [SOAR deployment stage](soar/README.md) to deploy pinned notification an
 ## Workbooks, watchlists and monitoring
 
 Use [monitoring deployment](monitoring/README.md) to reuse Project 12 dashboards and Project 13 health rules, import approved customer CSV watchlists, deploy a cost/usage workbook and produce a read-only ingestion estimate. Separate watchlist, workbook and disabled health-rule stages use reviewed plan digests. Live source validation, health diagnostic configuration, notification setup and rule activation remain independently approved.
+
+## Central deployment orchestrator
+
+Use the [central orchestrator](orchestrator/README.md) to prepare all five existing configuration sections from one private customer file, coordinate selected stages in dependency order, review exact plan digests, record approval and verification references, and generate a private HTML handover summary. Existing modules retain their scope checks and prerequisites. The controller does not run unattended applies or activate rules.

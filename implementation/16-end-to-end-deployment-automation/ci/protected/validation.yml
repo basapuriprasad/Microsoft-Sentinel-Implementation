@@ -1,0 +1,53 @@
+# Opt-in: copy to .github/workflows/sentinel-ci-validation.yml.
+name: Sentinel protected validation
+on:
+  pull_request:
+    paths:
+      - 'implementation/11-terraform-sentinel-deployment/**'
+      - 'implementation/16-end-to-end-deployment-automation/**'
+      - '.github/workflows/sentinel-*.yml'
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: Run all Project 16 local suites
+        working-directory: implementation/16-end-to-end-deployment-automation
+        run: |
+          for directory in . native content-hub soar monitoring orchestrator ci/protected; do
+            (cd "$directory" && python -m unittest discover -v)
+          done
+          bash -n deploy.sh
+          bash -n verify.sh
+          bash -n ci/protected/run.sh
+      - name: IaC and secret scanning
+        uses: aquasecurity/trivy-action@b6643a29fecd7f34b3597bc6acb0a98b03d33ff8 # v0.33.1
+        with:
+          scan-type: fs
+          scan-ref: implementation
+          scanners: misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: table
+          cache: 'false'
+          version: v0.65.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - name: Validate committed provider lock and configuration
+        working-directory: implementation/16-end-to-end-deployment-automation
+        run: |
+          git ls-files --error-unmatch -- .terraform.lock.hcl
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate -no-color

@@ -72,3 +72,7 @@ Use [monitoring deployment](monitoring/README.md) to reuse Project 12 dashboards
 ## Central deployment orchestrator
 
 Use the [central orchestrator](orchestrator/README.md) to prepare all five existing configuration sections from one private customer file, coordinate selected stages in dependency order, review exact plan digests, record approval and verification references, and generate a private HTML handover summary. Existing modules retain their scope checks and prerequisites. The controller does not run unattended applies or activate rules.
+
+## Protected CI/CD
+
+The [protected CI/CD templates](ci/protected/README.md) add credential-free validation, Trivy scanning, private-repository OIDC plan/apply jobs, separate protected dev/prod environments, encrypted exact-plan artifacts and refresh-only drift detection for the Terraform foundation. Activation requires a reviewed provider lock, real environment approval protections, independent identities and private customer settings. Content and SOAR stages retain the operator-driven orchestrator.

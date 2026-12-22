@@ -1,0 +1,139 @@
+# Opt-in: copy to .github/workflows/sentinel-protected-deployment.yml in a PRIVATE repo.
+name: Sentinel protected foundation deployment
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Approved customer environment
+        type: choice
+        options: [dev, prod]
+        required: true
+      operation:
+        description: Plan only, plan and gated apply, or refresh-only drift
+        type: choice
+        options: [plan-only, plan-apply, drift]
+        default: plan-only
+        required: true
+      change_reference:
+        description: Approved change or drift-review reference
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: sentinel-foundation-${{ inputs.target }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.event.repository.private == true && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    uses: ./.github/workflows/sentinel-ci-validation.yml
+  plan:
+    needs: validate
+    if: github.event.repository.private == true && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: sentinel-${{ inputs.target }}-plan
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      plan_sha: ${{ steps.run.outputs.plan_sha }}
+      cipher_sha: ${{ steps.run.outputs.cipher_sha }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - name: Verify environment opt-in
+        env:
+          PROTECTION_READY: ${{ vars.PROTECTION_READY }}
+        run: test "$PROTECTION_READY" = true
+      - uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Create protected plan or check drift
+        id: run
+        env:
+          TARGET: ${{ inputs.target }}
+          OPERATION: ${{ inputs.operation }}
+          CHANGE_REFERENCE: ${{ inputs.change_reference }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          PROTECTION_READY: ${{ vars.PROTECTION_READY }}
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          CUSTOMER_CONFIG_JSON: ${{ secrets.CUSTOMER_CONFIG_JSON }}
+          PLAN_CERT_PEM: ${{ secrets.PLAN_CERT_PEM }}
+        run: |
+          case "$OPERATION" in
+            plan-only|plan-apply) mode=plan;;
+            drift) mode=drift;;
+            *) exit 1;;
+          esac
+          bash implementation/16-end-to-end-deployment-automation/ci/protected/run.sh "$mode"
+      - name: Upload encrypted plan only
+        if: inputs.operation != 'drift'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sentinel-plan-${{ github.run_id }}-${{ inputs.target }}
+          path: ${{ runner.temp }}/sentinel-artifact/plan.cms
+          if-no-files-found: error
+          retention-days: 1
+  apply:
+    needs: plan
+    if: inputs.operation == 'plan-apply' && github.event.repository.private == true && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: sentinel-${{ inputs.target }}-apply
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - name: Verify environment opt-in
+        env:
+          PROTECTION_READY: ${{ vars.PROTECTION_READY }}
+        run: test "$PROTECTION_READY" = true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sentinel-plan-${{ github.run_id }}-${{ inputs.target }}
+          path: ${{ runner.temp }}/sentinel-artifact
+      - uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Apply only the reviewed saved plan
+        env:
+          TARGET: ${{ inputs.target }}
+          CHANGE_REFERENCE: ${{ inputs.change_reference }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          PROTECTION_READY: ${{ vars.PROTECTION_READY }}
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          CUSTOMER_CONFIG_JSON: ${{ secrets.CUSTOMER_CONFIG_JSON }}
+          PLAN_CERT_PEM: ${{ secrets.PLAN_CERT_PEM }}
+          PLAN_KEY_PEM: ${{ secrets.PLAN_KEY_PEM }}
+          EXPECTED_PLAN_SHA: ${{ needs.plan.outputs.plan_sha }}
+          EXPECTED_CIPHER_SHA: ${{ needs.plan.outputs.cipher_sha }}
+        run: bash implementation/16-end-to-end-deployment-automation/ci/protected/run.sh apply

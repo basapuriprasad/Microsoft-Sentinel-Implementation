@@ -64,3 +64,7 @@ Use [Content Hub deployment](content-hub/README.md) after foundation creation to
 ## SOAR deployment and incident response
 
 Use the [SOAR deployment stage](soar/README.md) to deploy pinned notification and enrichment workers from the SOAR repository, then create scoped disabled incident automation rules with analyst tasks and optional existing native parent playbooks. Connection consent, identity permissions, parent integration and runtime activation require separate approved steps. Containment workflows are deliberately excluded from automated deployment.
+
+## Workbooks, watchlists and monitoring
+
+Use [monitoring deployment](monitoring/README.md) to reuse Project 12 dashboards and Project 13 health rules, import approved customer CSV watchlists, deploy a cost/usage workbook and produce a read-only ingestion estimate. Separate watchlist, workbook and disabled health-rule stages use reviewed plan digests. Live source validation, health diagnostic configuration, notification setup and rule activation remain independently approved.

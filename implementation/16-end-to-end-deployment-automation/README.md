@@ -56,3 +56,7 @@ Start with foundation only. Add Activity export after verifying no overlapping e
 ## Native connector and analytics extension
 
 After the foundation, use [native Microsoft log sources and analytics](native/README.md) to configure Entra tenant diagnostics, Azure Firewall, Key Vault and Storage Blob exports, and deploy source-matched scheduled rules. Azure Activity remains Terraform-owned; Defender XDR uses the eligible Defender portal integration and separately reviewed raw event streaming. The native stage plans separately, checks existing settings and recent table data, and defaults to disabled rules.
+
+## Content Hub and built-in analytics
+
+Use [Content Hub deployment](content-hub/README.md) after foundation creation to discover and install reviewed solution versions, then connect approved sources and create selected scheduled rule templates based on actual data. The package and rule stages require separate approved plan digests. This supplements the native custom-rule catalog; do not deploy duplicate detections.

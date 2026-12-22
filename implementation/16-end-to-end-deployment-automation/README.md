@@ -60,3 +60,7 @@ After the foundation, use [native Microsoft log sources and analytics](native/RE
 ## Content Hub and built-in analytics
 
 Use [Content Hub deployment](content-hub/README.md) after foundation creation to discover and install reviewed solution versions, then connect approved sources and create selected scheduled rule templates based on actual data. The package and rule stages require separate approved plan digests. This supplements the native custom-rule catalog; do not deploy duplicate detections.
+
+## SOAR deployment and incident response
+
+Use the [SOAR deployment stage](soar/README.md) to deploy pinned notification and enrichment workers from the SOAR repository, then create scoped disabled incident automation rules with analyst tasks and optional existing native parent playbooks. Connection consent, identity permissions, parent integration and runtime activation require separate approved steps. Containment workflows are deliberately excluded from automated deployment.

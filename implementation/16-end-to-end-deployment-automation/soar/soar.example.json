@@ -1,0 +1,5 @@
+{
+  "playbook_resource_group": "rg-replace-with-approved-playbooks",
+  "workers": [],
+  "rules": []
+}

@@ -1,0 +1,15 @@
+# Deployment and recovery
+
+Bootstrap remote state separately using [Project 11 guidance](../11-terraform-sentinel-deployment/remote-state-ci.md). Confirm tenant, subscription, state account access, naming, provider registration, privileges and expected cost. The workspace has no daily ingestion cap; review volume before connecting sources. Confirm existing resources will not collide with the selected names and there is no competing Terraform ownership. Use isolated state keys and no cross-customer reuse of deployment identity.
+
+Run prepare.py on private inputs. It validates a narrow schema and emits Terraform inputs, backend settings and a pending handoff register. It is not a permissions analyzer. Use the generated files unchanged and keep the checkout, lock file, backend, input files and plan under restricted change control. The runner is for Bash with Azure CLI interactive identity; it is not the protected OIDC CI deployment implementation. Review inherited environment variables and use a clean authorized shell.
+
+Plan checks the current CLI tenant and subscription and registration of three base providers, initializes the chosen backend, validates and saves a plan. It refuses plan action lists containing deletion or replacement. This is not a complete policy engine; creates and updates can still be harmful. Review all changes, effective identity, state, prices, source associations and permissions manually. Use the exact reviewed plan hash and actual change approval reference when applying. Never run concurrent plan/apply against the same prepared directory; Terraform backend locking protects state operations, not all source-side changes. Preserve lock file and approved commit across stages.
+
+Apply uses the existing initialized TF_DATA_DIR in that prepared directory; it does not regenerate the plan. Use the same environment/checkout and approved hash, and replan after any drift or change. Do not bypass the guard to retire resources. The backend, resource identities and actual plan remain subject to human review.
+
+For the next stage, render a new private directory with the same environment and backend key and the approved updated flags. Verify existing state before apply. Do not enable analytics on an empty AzureActivity table. For Linux associations, inspect source OS, healthy AMA and existing DCR associations before adding IDs; the module does not verify agent health or create Arc/VM resources.
+
+Verify checks the workspace identity, onboarding resource and selected table counts/latest timestamps. Zero rows, errors, stale telemetry and missing sources need investigation. Confirm known authorized source events, expected hosts/subscriptions, coverage, latency and volume using earlier project verification queries. Complete handoffs and UAT separately. A successful Terraform apply or nonzero count is not full acceptance.
+
+For recovery, review a new plan restoring the approved previous configuration, preserve logs/state, and involve the service owner. Changes that delete or replace resources require a separate reviewed recovery procedure. Do not destroy an operational SIEM.

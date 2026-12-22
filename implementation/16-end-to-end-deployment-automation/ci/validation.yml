@@ -1,0 +1,28 @@
+# Inactive example. Copy into .github/workflows only after owner review.
+name: Sentinel deployment template validation
+on:
+  pull_request:
+    paths:
+      - 'implementation/11-terraform-sentinel-deployment/**'
+      - 'implementation/16-end-to-end-deployment-automation/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: implementation/16-end-to-end-deployment-automation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest -v
+      - run: bash -n deploy.sh && bash -n verify.sh
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate -no-color

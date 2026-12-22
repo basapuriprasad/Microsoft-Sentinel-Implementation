@@ -1,0 +1,11 @@
+__pycache__/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+backend.hcl
+customer.json
+handoffs.json
+terraform-data/

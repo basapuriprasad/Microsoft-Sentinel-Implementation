@@ -1,0 +1,5 @@
+# CI and protected deployment
+
+The validation workflow is an inactive example. Review and pin actions to trusted commit hashes, generate/review the provider lock file, and install at .github/workflows/sentinel-template-validation.yml only with repository owner approval. It has no cloud credentials and no apply job. Establish formatting baseline and add terraform fmt -check once reviewed.
+
+For an actual CI deployment, use a private customer repository, protected GitHub environments, separate least-privileged federated Entra identities, explicit reviewed branch/ref restrictions, state access and approved network connectivity. Configure Azure CLI login with OIDC and the provider/backend OIDC settings; use separate protected plan and apply jobs, with immutable reviewed commit and plan digest, restricted artifacts and required reviewers. Do not reuse this local interactive runner for CI. Do not expose state, plans or identity tokens to public/untrusted PR jobs. An OIDC deployment workflow is not included; it needs the customer's specific governance setup.

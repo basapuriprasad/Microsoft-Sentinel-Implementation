@@ -23,6 +23,7 @@ Enterprise SIEM architecture, security telemetry onboarding, infrastructure depl
 | [13 — Log Ingestion Health Monitoring](implementation/13-log-ingestion-health-monitoring/README.md) | Connector and source health, latency, DCR errors, volume anomaly detection and notifications |
 | [14 — Troubleshooting and Operational Runbooks](implementation/14-troubleshooting-operational-runbooks/README.md) | Source-specific fault isolation, read-only diagnostics, escalation, evidence and RCA |
 | [15 — Enterprise Implementation Checklist and Handover](implementation/15-enterprise-implementation-handover/README.md) | Requirements, HLD/LLD, implementation milestones, RACI, UAT, release gates and operational acceptance |
+| [16 — Sentinel Deployment Automation](implementation/16-end-to-end-deployment-automation/README.md) | Customer configuration, reusable Terraform modules, approval-gated plan/apply, verification and connector handoffs |
 
 ## Engineering approach
 

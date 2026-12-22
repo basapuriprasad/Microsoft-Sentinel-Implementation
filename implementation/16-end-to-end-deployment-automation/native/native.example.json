@@ -1,0 +1,10 @@
+{
+  "entra": false,
+  "defender_xdr": false,
+  "xdr_tables": [],
+  "firewall_ids": [],
+  "vault_ids": [],
+  "blob_service_ids": [],
+  "rules": [],
+  "enable_on_create": false
+}

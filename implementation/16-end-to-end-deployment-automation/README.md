@@ -52,3 +52,7 @@ Use an exclusive deployment window, one reviewed checkout and separate prepared 
 | Deployment validation | Local scope checks, plan guard, post-deployment read-only checks |
 
 Start with foundation only. Add Activity export after verifying no overlapping exports, wait for real data, then create disabled detections and validate before enabling. Linux agent installation/Arc enrollment and other connectors remain independently approved stages. See [handoffs.md](handoffs.md), [deployment.md](deployment.md) and [validation.md](validation.md).
+
+## Native connector and analytics extension
+
+After the foundation, use [native Microsoft log sources and analytics](native/README.md) to configure Entra tenant diagnostics, Azure Firewall, Key Vault and Storage Blob exports, and deploy source-matched scheduled rules. Azure Activity remains Terraform-owned; Defender XDR uses the eligible Defender portal integration and separately reviewed raw event streaming. The native stage plans separately, checks existing settings and recent table data, and defaults to disabled rules.

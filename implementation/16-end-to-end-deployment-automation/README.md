@@ -34,4 +34,4 @@ Dedicated storage infrastructure is present for the Terraform backend.
 
 ## Troubleshooting and validation boundary
 
-See [deployment troubleshooting](troubleshooting.md) for the observed diagnostic-setting conflict and Entra permission error. Full deployment recovery, connector ingestion, analytics, SOAR, monitoring and CI/CD execution are not established by these screenshots. Retain original evidence privately, and publish only approved redacted copies.
+See [deployment troubleshooting](troubleshooting.md) for the observed diagnostic-setting conflict and Entra permission error. Full deployment recovery, connector ingestion, analytics, SOAR, monitoring and CI/CD execution are not established by these screenshots. 
